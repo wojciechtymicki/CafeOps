@@ -6,3 +6,8 @@ node_modules/
 dist/
 build/
 *.log
+
+# Claude Design export: keep only the prototype HTML and README in git
+cafeops-scanner/design/*
+!cafeops-scanner/design/Dock Scanner.dc.html
+!cafeops-scanner/design/README.md
