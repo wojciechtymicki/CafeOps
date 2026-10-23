@@ -2,7 +2,7 @@
 
 Covers **Dashboard**, **Navigation drawer**, the shared top app bar, back navigation and the snackbar.
 
-Tags: **[observed]** = visible in the design. **[inferred]** = assumption; confirm before building.
+Tags: **[observed]** = visible in the design. **[inferred]** = assumption; confirm before building. **[decided]** = confirmed by the product owner (see [Overview › Decisions](../00-overview.md#decisions)).
 
 ## 1. Purpose and user goal
 
@@ -22,9 +22,9 @@ The Dashboard is the home base after sign-in. From here staff can:
 | From the Dashboard | Goes to |
 |---|---|
 | Needs attention banner | **Intake Logs**, Needs attention tab [observed] |
-| New delivery card | **Session Entry Modal** ([03](03-delivery-session-setup.md)) [observed] |
-| Continue last receiving card | **Guided Camera Scanner** ([04](04-item-capture.md)) [observed] |
-| Recent activity card | **Batch Detail** ([07](07-batch-detail.md)) [observed] |
+| New delivery card | **Session Entry Modal** ([Session setup](../01-session-setup.md)) [observed] |
+| Continue last receiving card | **Guided Camera Scanner** ([Capture](../02-item-capture.md)) [observed] |
+| Recent activity card | **Batch Detail** ([Batch detail](batch-detail.md)) [observed] |
 | View all logs | **Intake Logs** [observed] |
 | Menu icon | **Navigation drawer** [observed] |
 
@@ -34,7 +34,7 @@ Appears on Dashboard, Intake Logs, Batch Detail and Item Detail. [observed]
 
 - Menu icon: opens the drawer.
 - "CafeOps" title: goes to the Dashboard (see §2).
-- Connectivity badge: "Online" (green) or "Offline · cached" (yellow). See [10 §6](10-sync-and-status-model.md#6-offline-behavior).
+- Connectivity badge: "Online" (green) or "Offline · cached" (yellow). See [Sync model §6](sync-and-status-model.md#6-offline-behavior).
 
 ## 4. Dashboard
 
@@ -57,10 +57,11 @@ Appears on Dashboard, Intake Logs, Batch Detail and Item Detail. [observed]
 - **R-02.1** [observed] The **active batch** is the batch the user last scanned into, as long as it is still `unsynced`.
 - **R-02.2** [observed] If there's no such batch, the prototype falls back to the first batch that isn't Syncing and isn't Rejected. [inferred] This fallback may be a prototype convenience. See Q-02.3.
 - **R-02.3** [observed] Continuing an active batch that is no longer `unsynced` (already uploaded) opens the camera and shows the snackbar "Adding to PO <number>. New items go to CafeOps as a follow-up."
-- **R-02.4** [observed] Continuing always starts a **new item** at step 1. There is no resume mid-item.
+- **R-02.4** [observed] In the prototype, continuing always starts a **new item** at step 1.
+  [decided] After an interrupted capture, the next app launch asks whether to continue the last session (back to the step the user left) or start a new one ([Capture §7.5](../02-item-capture.md#75-resume-an-interrupted-item-decided)). Whether this card should also resume mid-item is open (Q-C.15).
 - **R-02.5** [observed] Syncing a batch clears it as the active batch.
 - **R-02.6** [observed] Recent activity picks at most one batch per display status, in the priority order Saved locally, Syncing, Needs attention, Partly approved, Approved, Rejected. It then sorts them newest first. See Q-02.2.
-- **R-02.7** [observed] The Needs attention banner and the badge counts use the display-status rules in [10 §3](10-sync-and-status-model.md#3-display-status-badges).
+- **R-02.7** [observed] The Needs attention banner and the badge counts use the display-status rules in [Sync model §3](sync-and-status-model.md#3-display-status-badges).
 
 ## 5. Navigation drawer
 
@@ -74,7 +75,7 @@ Appears on Dashboard, Intake Logs, Batch Detail and Item Detail. [observed]
 - **Intake logs** item, with a count of unsynced batches (hidden when 0). Highlighted on every screen except the Dashboard.
 - **Start new receiving** (primary button): opens the **Session Entry Modal**.
 - **Profile card** (avatar, name, device name): opens **Profile**.
-- **Log out**: opens the Log out dialog ([09](09-profile-and-sign-out.md)).
+- **Log out**: opens the Log out dialog ([Profile](profile-and-sign-out.md)).
 
 ### 5.2 Interactions
 

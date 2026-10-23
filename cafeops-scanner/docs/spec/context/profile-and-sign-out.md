@@ -1,6 +1,6 @@
 # Profile and sign out
 
-Covers **Profile** and the **Log out** dialog (both variants). Change password is specified in [01 §8](01-authentication.md#8-change-password-from-profile-observed).
+Covers **Profile** and the **Log out** dialog (both variants). Change password is specified in [Auth §8](authentication.md#8-change-password-from-profile-observed).
 
 Tags: **[observed]** = visible in the design. **[inferred]** = assumption; confirm before building.
 
@@ -18,7 +18,7 @@ Lets staff confirm who is signed in on this shared device and where it is assign
 | From Profile | Goes to | Tag |
 |---|---|---|
 | Close (X) | previous screen, falling back to **Dashboard** | [observed] |
-| Change password | **Change password** ([01](01-authentication.md)) | [observed] |
+| Change password | **Change password** ([Auth](authentication.md)) | [observed] |
 | Log out | **Log out** dialog | [observed] |
 
 ## 3. Profile content [observed]

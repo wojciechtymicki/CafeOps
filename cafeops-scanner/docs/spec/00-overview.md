@@ -1,13 +1,23 @@
 # Dock Scanner: functional spec (overview)
 
-This spec describes what the app **does**: behavior, rules, states and data. It does not describe visual styling. Color is mentioned only where it carries meaning (for example the red Needs attention badge).
+This spec describes what the app **does**: behavior, rules, states and data. It does not describe visual styling. Color is mentioned only where it carries meaning.
+
+## Scope
+
+The current focus is the **core receiving loop**, which is the bulk of the app:
+
+1. **Session setup**: photograph the invoice, confirm vendor, PO and date, and open a batch.
+2. **Capture**: the 5 guided photos for each item.
+3. **Tagging**: link each item to a QR tag, which saves it; then scan the next item or finish.
+
+Everything else in the design (sign in, Dashboard, Intake Logs, Batch Detail, Item Detail, Profile, and the full status model) is kept in [context/](context/README.md). It is reference material for later; don't build it now. Where the core flows touch those screens, [Shared rules §2](04-shared-rules-and-data.md#2-scope-boundary) says how to handle the boundary.
 
 ## Source
 
 | | |
 |---|---|
 | Design | Claude Design project `d46a7bed-f2b2-4d57-9204-aa43c69c4972`, file **`Dock Scanner.dc.html`** (Dock Scanner Mobile Prototype) |
-| Local copy | [`cafeops-scanner/design/`](../../design/), exported as a zip |
+| Local copy | [`cafeops-scanner/design/`](../../design/), exported as a zip (only the HTML and README are in git) |
 | Context brief | `scanner.rtf`, the same text as [`design/README.md`](../../design/README.md) |
 | Date read | 2026-10-22 |
 | Target platform | Android phones; Flutter with Material 3 Expressive |
@@ -17,23 +27,43 @@ This spec describes what the app **does**: behavior, rules, states and data. It 
 
 - **[observed]**: visible in the design (copy, controls or prototype logic).
 - **[inferred]**: an assumption that fills a gap. Confirm before building.
-- **R-xx.n**: a rule. **Q-xx.n**: an open question. `xx` is the file number.
+- **[decided]**: confirmed by the product owner. Overrides the prototype where they differ (see [Decisions](#decisions)).
+- **R-x.n** is a rule and **Q-x.n** an open question. The prefix shows the file:
+
+  | Prefix | File |
+  |---|---|
+  | **S** | session setup |
+  | **C** | capture |
+  | **T** | tagging |
+  | **X** | shared rules |
+  | numeric (e.g. `Q-10.3`) | a [context/](context/README.md) file |
+
 - Bold names (for example **Batch Detail**) are screen names from the design.
 
 ## Files
 
 | File | Covers |
 |---|---|
-| [01-authentication.md](01-authentication.md) | Splash, Sign in, Reset password, Check your email, Create a new password, Create your password, Change password |
-| [02-dashboard-and-navigation.md](02-dashboard-and-navigation.md) | Dashboard, Navigation drawer, top app bar, back stack, snackbar |
-| [03-delivery-session-setup.md](03-delivery-session-setup.md) | Session Entry Modal, invoice camera, date picker |
-| [04-item-capture.md](04-item-capture.md) | Guided Camera Scanner (5 steps), manual barcode, catalog, duplicate match, fix mode |
-| [05-qr-tag-assignment.md](05-qr-tag-assignment.md) | Tag Assignment, manual tag, conflict, cancel item, Tag Assigned |
-| [06-intake-logs.md](06-intake-logs.md) | Intake Logs tabs, day filter, search, Sync all |
-| [07-batch-detail.md](07-batch-detail.md) | Batch Detail, Discard dialog, Contact manager |
-| [08-item-detail.md](08-item-detail.md) | Item Detail, Reviewer notes, Lightbox, edit, remove, re-assign tag |
-| [09-profile-and-sign-out.md](09-profile-and-sign-out.md) | Profile, Log out dialog |
-| [10-sync-and-status-model.md](10-sync-and-status-model.md) | Statuses, badges, edit locks, offline behavior, sync |
+| [01-session-setup.md](01-session-setup.md) | Session Entry Modal ("New receiving"), invoice camera, date picker, vendor / PO / date rules |
+| [02-item-capture.md](02-item-capture.md) | Guided Camera Scanner (5 steps), manual barcode, catalog, duplicate match, resume after relaunch; fix mode (deferred) |
+| [03-qr-tagging.md](03-qr-tagging.md) | Tag Assignment, manual tag, tag conflict, cancel item, Tag Assigned; reassign mode (deferred) |
+| [04-shared-rules-and-data.md](04-shared-rules-and-data.md) | Scope boundary, storage and upload, active batch, navigation, feedback, data model |
+| [context/](context/README.md) | The rest of the app, for later |
+
+## Decisions
+
+Answers from the product owner. Each one is applied in the files listed.
+
+| Date | Question | Decision | Applied in |
+|---|---|---|---|
+| 2026-10-22 | Q-T.1, Q-10.7 | Items upload one by one as soon as they're tagged while online. | [03](03-qr-tagging.md), [04](04-shared-rules-and-data.md), [context/sync](context/sync-and-status-model.md) |
+| 2026-10-22 | Q-10.1 | Sync starts automatically when the phone gets its connection back. | [04](04-shared-rules-and-data.md), [context/sync](context/sync-and-status-model.md) |
+| 2026-10-22 | Q-10.2 | Review results, and how they reach the device, belong to another part of the system and are out of scope. | [context/sync](context/sync-and-status-model.md) |
+| 2026-10-22 | Q-10.6, Q-08.4 | Review happens in a separate tool. After a photo is replaced, the item is In review. It becomes Approved only when an admin approves it. | [02](02-item-capture.md), [context/item](context/item-detail.md), [context/sync](context/sync-and-status-model.md) |
+| 2026-10-22 | Q-S.1 | An invoice photo is required to start receiving. | [01](01-session-setup.md), [04](04-shared-rules-and-data.md) |
+| 2026-10-22 | Q-C.1 | Closing the camera keeps the item's progress. On the next app launch the user goes back to the step they left, after being asked whether to continue the last session or start a new one. | [02](02-item-capture.md), [context/dashboard](context/dashboard-and-navigation.md) |
+| 2026-10-22 | Q-T.5 | QR tags are unique across the whole system. | [03](03-qr-tagging.md), [04](04-shared-rules-and-data.md) |
+| 2026-10-22 | — | Focus on session setup, capture and tagging. Everything else moved to [context/](context/README.md) for later. | all |
 
 ## Glossary
 
@@ -60,66 +90,39 @@ This spec describes what the app **does**: behavior, rules, states and data. It 
 | **Needs attention / flagged / returned** | A reviewer sent the item back. Staff must retake one photo. |
 | **Fix mode** | The camera opened to replace only the flagged photo. |
 | **Rejected** | A reviewer refused the item (for example temperature or packaging). The vendor return is handled by the reviewer. |
-| **Saved locally / Syncing / In review / Approved / Partly approved** | Display statuses. See [10 §3](10-sync-and-status-model.md#3-display-status-badges). |
+| **Saved locally / Syncing / In review / Approved / Partly approved** | Display statuses. See [context/sync §3](context/sync-and-status-model.md#3-display-status-badges). |
 | **Sync** | Uploading Saved-locally batches to CafeOps (Sync all / Force sync). |
 | **Follow-up** | Items added to a batch after it was uploaded. |
 | **Manager** | The person who creates accounts, issues help and handles changes after upload. |
 
-## Flow map
+## Flow map (core loop)
 
 ```mermaid
 flowchart TD
-  Splash --> SignIn[Sign in]
-  SignIn -->|forgot| Reset[Reset password] --> Sent[Check your email] --> NewPw[Create a new password] --> SignIn
-  SignIn -->|temporary password| SetPw[Create your password] --> Dash
-  SignIn -->|success| Dash[Dashboard]
-
-  Dash -->|menu| Drawer[Navigation drawer]
-  Drawer --> Dash
-  Drawer --> Logs
-  Drawer --> Profile
-  Drawer -->|Start new receiving| Entry
-
-  Dash -->|New delivery| Entry[Session Entry Modal]
+  Home[Entry point: Dashboard / drawer, or a first-build home] -->|New receiving| Entry[Session Entry Modal]
+  Home -->|Continue| Cam
+  Launch[App launch] -->|interrupted item| Resume{Continue last session?}
+  Resume -->|Continue| Cam
+  Resume -->|Start new| Home
   Entry <--> InvCam[Invoice camera]
   Entry <--> DatePick[Date picker]
-  Entry -->|Start receiving| Cam
-
-  Dash -->|Continue last receiving| Cam[Guided Camera Scanner 1-5]
-  Dash -->|Needs attention banner| Logs
-  Dash -->|View all logs| Logs[Intake Logs]
-  Dash -->|recent batch| Batch
-
-  Cam -->|step 2 match| Match{Matches a recent scan}
+  Entry -->|Start receiving: invoice + vendor + PO| Cam[Guided Camera Scanner, steps 1-5]
+  Cam -->|step 1 alt| Manual[Enter barcode manually] --> Cam
+  Cam -->|step 1 alt| Catalog[Find in ingredient catalog] --> Cam
+  Cam -->|step 2: same GTIN + lot| Match{Matches a recent scan}
   Match -->|Skip to QR tag| Tag
   Match -->|Keep scanning| Cam
-  Cam -->|step 5 Assign tag| Tag[Tag Assignment]
-  Cam -->|close| Batch
-  Tag -->|in use| Conflict{Tag conflict}
-  Conflict --> Assigned
-  Tag --> Assigned[Tag Assigned]
-  Tag -->|cancel item| Batch
+  Cam -->|step 5: Assign tag| Tag[Tag Assignment]
+  Cam -->|close: progress kept| Home
+  Tag -->|Enter manually| TagManual[Enter QR tag manually] --> Tag
+  Tag -->|tag in use| Conflict{Tag conflict} --> Assigned
+  Tag -->|close| Cancel{Cancel this item?} -->|Discard item| Home
+  Tag --> Assigned[Tag Assigned: item saved]
   Assigned -->|Scan next item| Cam
-  Assigned -->|Finish scanning| Logs
-
-  Logs --> Batch[Batch Detail]
-  Logs --> Item
-  Batch --> Item[Item Detail]
-  Batch -->|Add items| Cam
-  Batch -->|Discard| Logs
-  Item -->|Fix now| FixCam[Camera, fix mode] --> Item
-  Item -->|Re-assign| TagRe[Tag Assignment, reassign] --> Item
-
-  Profile -->|Change password| ChangePw[Change password] --> Profile
-  Profile -->|Log out| SignIn
+  Assigned -->|Finish scanning| Home
 ```
 
-Main flows, in the words of each feature file:
-1. **Sign in**: [01](01-authentication.md)
-2. **Start a delivery**: [03](03-delivery-session-setup.md)
-3. **Capture each item**: [04](04-item-capture.md), then **tag it**: [05](05-qr-tag-assignment.md); repeat, then Finish
-4. **Sync and track**: [06](06-intake-logs.md), [07](07-batch-detail.md), [10](10-sync-and-status-model.md)
-5. **Fix returned items**: [08](08-item-detail.md) → [04 §7.4](04-item-capture.md#74-fix-mode-replace-a-flagged-photo-observed)
+The full-app flow map is in [context/README.md](context/README.md#full-app-flow-map).
 
 ## Prototype artifacts excluded
 
@@ -154,84 +157,52 @@ These behaviors exist only to make the prototype clickable and are **not** requi
   - animation details.
 - **Unused code paths**: a manager reset-code flow (raised as Q-01.4), an old "finish" handler, and unused copy strings (raised where relevant).
 
-## Consolidated open questions
+## Open questions (core)
+
+37 open. The rows marked ✅ are resolved and kept for traceability.
 
 | ID | Topic | Question (short) |
 |---|---|---|
-| Q-01.1 | Auth | Username (README) or work email with a fixed domain (design)? Same domain for everyone? |
-| Q-01.2 | Auth | Lockout: server or device? When does it reset or unlock? |
-| Q-01.3 | Auth | How does offline sign-in work, and for whom? |
-| Q-01.4 | Auth | Is the manager 6-digit reset-code flow (logic only, no screen) in scope? |
-| Q-01.5 | Auth | Reset link: deep link into the app or a web page? Expired-link behavior? |
-| Q-01.6 | Auth | Change password: wrong current password? New = current allowed? |
-| Q-01.7 | Auth | Session timeout / auto-lock on a shared device? |
-| Q-01.8 | Auth | Any password rules beyond 8 characters and 1 number? |
-| Q-01.9 | Auth | Stay signed in between launches, or sign in every time? |
-| Q-02.1 | Dashboard | What do the "today" stats count: user, device or site? |
-| Q-02.2 | Dashboard | Recent activity rule: one per status, or the 5 most recent? |
-| Q-02.3 | Dashboard | Active batch definition and expiry; continue an uploaded batch? |
-| Q-02.4 | Dashboard | Empty Recent activity state. |
-| Q-02.5 | Navigation | Android system back behavior, especially camera, tag and Dashboard. |
-| Q-02.6 | Navigation | Drawer count: Saved locally only, or also Syncing / In review? |
-| Q-03.1 | Session setup | Is an invoice photo required to start? |
-| Q-03.2 | Session setup | Re-run OCR when pages change? |
-| Q-03.3 | Session setup | PO format validation? |
-| Q-03.4 | Session setup | New vendor approval? Report vendor mismatches? |
-| Q-03.5 | Session setup | Limits on past delivery dates? |
-| Q-03.6 | Session setup | Closing the modal discards pages silently. Confirm? |
-| Q-03.7 | Session setup | When does "not found on invoice" show? |
-| Q-03.8 | Session setup | Invoice OCR on device or in CafeOps? |
-| Q-03.9 | Session setup | Real glare detection trigger. |
-| Q-03.10 | Session setup | Maximum invoice pages? |
-| Q-04.1 | Capture | Confirm before closing the camera mid-item? |
-| Q-04.2 | Capture | Should low light or not-ready block the shutter? |
-| Q-04.3 | Capture | Manual GTIN validation; is a missing step-1 photo OK? |
-| Q-04.4 | Capture | How is the product name resolved from a GTIN? Unknown GTIN? |
-| Q-04.5 | Capture | Best-by format, validation, and whether it can be empty. |
-| Q-04.6 | Capture | Duplicate detection scope and time window. |
-| Q-04.7 | Capture | Source of the ingredient catalog; offline availability. |
-| Q-04.8 | Capture | Override for a failed quality check? |
-| Q-04.9 | Capture | Use the unused per-step coaching copy? |
-| Q-04.10 | Capture | Ingredients and nutrition: structured OCR, or photos only? |
-| Q-04.11 | Capture | Persist flash and grid settings? |
-| Q-04.12 | Capture | Edit metadata during fix mode? |
-| Q-05.1 | Tagging | "Synced to CafeOps" on Tag Assigned vs a batch still Saved locally. |
-| Q-05.2 | Tagging | The X on Tag Assigned saves (new) but discards (reassign). Intended? |
-| Q-05.3 | Tagging | Conflict check in reassign mode? |
-| Q-05.4 | Tagging | The item that loses its tag: re-tag it? Notify the reviewer? |
-| Q-05.5 | Tagging | Tag uniqueness across devices; offline collisions. |
-| Q-05.6 | Tagging | Tag number format and range; reject unknown tags? |
-| Q-05.7 | Tagging | Read a detected tag automatically? |
-| Q-06.1 | Logs | Date picker / custom range for history? |
-| Q-06.2 | Logs | Should Needs attention ignore the day filter? |
-| Q-06.3 | Logs | Syncing and In review batches listed under "Not synced". |
-| Q-06.4 | Logs | History retention and paging. |
-| Q-06.5 | Logs | Meaning of the storage figures; low-storage warning. |
-| Q-06.6 | Logs | Empty state for the Synced tab. |
-| Q-06.7 | Logs | Default tab choice. |
-| Q-06.8 | Logs | Show other users' batches? |
-| Q-07.1 | Batch | How follow-up items reach CafeOps; allowed on Needs attention? |
-| Q-07.2 | Batch | Real Contact manager channels and manager identity. |
-| Q-07.3 | Batch | Failed-sync state: discard or retry? |
-| Q-07.4 | Batch | Any action on a Rejected batch? |
-| Q-07.5 | Batch | Multiple users' batches on one device. |
-| Q-08.1 | Item | Confirmation for Remove item? |
-| Q-08.2 | Item | Validate metadata edits; flag manual edits to the reviewer? |
-| Q-08.3 | Item | Re-assign tag after upload (README says "later")? |
-| Q-08.4 | Item | Status and progress shown after a fix. |
-| Q-08.5 | Item | Dispute a rejection? |
-| Q-08.6 | Item | Photo tile 1 when there is no barcode photo. |
-| Q-08.7 | Item | Lightbox: swipe between photos, retake? |
-| Q-09.1 | Profile | Who syncs or sees unsynced data after logout? |
-| Q-09.2 | Profile | Location tied to the device or the user? |
-| Q-09.3 | Profile | Log out during a sync. |
-| Q-09.4 | Profile | Block or harden logout with unsynced data? |
-| Q-10.1 | Sync | Automatic sync when back online; background sync. |
-| Q-10.2 | Sync | How review results reach the device (push or pull). |
-| Q-10.3 | Sync | Sync failure, retry and partial-failure UI. |
-| Q-10.4 | Sync | Meaning and owner of the batch `review` status. |
-| Q-10.5 | Sync | On-device retention of synced data and photos. |
-| Q-10.6 | Sync | Badge after a fix (today it shows Approved). |
-| Q-10.7 | Sync | Per-item or per-batch upload? |
+| Q-S.1 | Session setup | ✅ Resolved: invoice photo required. |
+| Q-S.2 | Session setup | Re-run OCR when pages change? |
+| Q-S.3 | Session setup | PO format validation? |
+| Q-S.4 | Session setup | New vendor approval? Report vendor mismatches? |
+| Q-S.5 | Session setup | Limits on past delivery dates? |
+| Q-S.6 | Session setup | Closing the modal discards pages silently. Confirm? |
+| Q-S.7 | Session setup | When does "not found on invoice" show? |
+| Q-S.8 | Session setup | Invoice OCR on device or in CafeOps? |
+| Q-S.9 | Session setup | Real glare detection trigger. |
+| Q-S.10 | Session setup | Maximum invoice pages? |
+| Q-S.11 | Session setup | Copy and placement of the missing-invoice error. |
+| Q-C.1 | Capture | ✅ Resolved: progress kept; resume prompt on next launch. |
+| Q-C.2 | Capture | Should low light or not-ready block the shutter? |
+| Q-C.3 | Capture | Manual GTIN validation; is a missing step-1 photo OK? |
+| Q-C.4 | Capture | How is the product name resolved from a GTIN? Unknown GTIN? |
+| Q-C.5 | Capture | Best-by format, validation, and whether it can be empty. |
+| Q-C.6 | Capture | Duplicate detection scope and time window. |
+| Q-C.7 | Capture | Source of the ingredient catalog; offline availability. |
+| Q-C.8 | Capture | Override for a failed quality check? |
+| Q-C.9 | Capture | Use the unused per-step coaching copy? |
+| Q-C.10 | Capture | Ingredients and nutrition: structured OCR, or photos only? |
+| Q-C.11 | Capture | Persist flash and grid settings? |
+| Q-C.12 | Capture | Edit metadata during fix mode? |
+| Q-C.13 | Capture | Design of the resume prompt; before or after sign-in? |
+| Q-C.14 | Capture | "Start new": discard the interrupted item or keep it? New batch? |
+| Q-C.15 | Capture | Should Continue last receiving also resume mid-item? |
+| Q-C.16 | Capture | Offer one user's interrupted item to another user? |
+| Q-T.1 | Tagging | ✅ Resolved: items upload as soon as they are tagged. |
+| Q-T.2 | Tagging | The X on Tag Assigned saves (new) but discards (reassign). Intended? |
+| Q-T.3 | Tagging | Conflict check in reassign mode? |
+| Q-T.4 | Tagging | The item that loses its tag: re-tag it? Notify the reviewer? |
+| Q-T.5 | Tagging | ✅ Resolved: tags are unique system-wide. |
+| Q-T.6 | Tagging | Tag number format and range; reject unknown tags? |
+| Q-T.7 | Tagging | Read a detected tag automatically? |
+| Q-T.8 | Tagging | Tag rejected on upload as a duplicate: how is the user told, and how do they fix it? |
+| Q-X.1 | Boundary | How are the core flows reached before the Dashboard exists? Minimal home with New receiving / Continue? |
+| Q-X.2 | Boundary | Where do Finish scanning, camera close and Discard item land in the first build? |
+| Q-X.3 | Boundary | Is sign-in in the first build, or is a signed-in user assumed? |
+| Q-X.4 | Shared | Retry and user feedback for failed uploads (see Q-10.3). |
+| Q-X.5 | Shared | Android system back in the camera and tag flows (see Q-02.5). |
+| Q-X.6 | Boundary | Are fix mode and tag reassign deferred until Item Detail is built? |
 
-**Highest impact** (these change architecture or core flows): Q-05.1 / Q-10.7 (when data uploads), Q-10.1 – Q-10.3 (sync model), Q-03.1 (invoice required), Q-04.1 (losing work on exit), Q-05.5 (tag uniqueness across devices) and Q-09.1 (shared-device data ownership).
+**Settle these first:** Q-X.1 – Q-X.3 (first-build entry and exit points), Q-C.13 – Q-C.16 (resume prompt), Q-T.8 (duplicate tag found on upload), Q-S.11 (missing-invoice error), Q-X.4 (upload retry).

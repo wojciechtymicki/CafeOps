@@ -29,7 +29,7 @@ Shows one delivery batch: its status and what that status means for the staff me
 
 ### 3.1 Header [observed]
 
-- Back. The batch's status badge ([10 §3.2](10-sync-and-status-model.md#32-batch-display-status-observed)).
+- Back. The batch's status badge ([Sync model §3.2](sync-and-status-model.md#32-batch-display-status-observed)).
 - **Contact manager** icon: shown when the display status is Needs attention, Partly approved, Rejected or Approved.
 - **More actions** (⋮): shown only for Saved-locally batches. Contains **Discard batch**.
 - "PO <number>" (hidden when the batch has no PO), the vendor, and "Created by <user> · <created> · N item(s)".
@@ -61,7 +61,7 @@ A linear progress bar shows above the list while a sync is running. [observed]
 - **R-07.3** [observed] Items that are Needs attention, In review or Rejected sort to the top. All other items keep their capture order.
 - Item card:
   - name, "<vendor> · <day>, <time>", QR tag;
-  - status badge, shown only when it adds information ([10 §3.4](10-sync-and-status-model.md#34-when-item-badges-are-shown-in-lists-observed)).
+  - status badge, shown only when it adds information ([Sync model §3.4](sync-and-status-model.md#34-when-item-badges-are-shown-in-lists-observed)).
 - Tap → **Item Detail**.
 
 ### 3.5 Bottom actions [observed]
@@ -76,7 +76,7 @@ A linear progress bar shows above the list while a sync is running. [observed]
 
 | Control | Action | Conditions | Tag |
 |---|---|---|---|
-| Force sync | Sync this batch | Online: [10 §7](10-sync-and-status-model.md#7-sync). Offline: snackbar and nothing changes. | [observed] |
+| Force sync | Sync this batch | Online: [Sync model §7](sync-and-status-model.md#7-sync). Offline: snackbar and nothing changes. | [observed] |
 | Add items (Saved locally) | Open the camera for a new item in this batch | — | [observed] |
 | Add items (after upload) | Open the camera. Snackbar "Adding to PO <n>. New items go to CafeOps as a follow-up." | The batch is synced and not Rejected. | [observed] |
 | ⋮ › Discard batch | Open the Discard dialog | Saved locally only. | [observed] |
@@ -117,7 +117,7 @@ A linear progress bar shows above the list while a sync is running. [observed]
 | PO number | string, optional on display | batch |
 | Vendor | string | batch |
 | Created at / by | timestamp / user | batch |
-| Stored status / display status | enum | batch + items ([10](10-sync-and-status-model.md)) |
+| Stored status / display status | enum | batch + items ([Sync model](sync-and-status-model.md)) |
 | Counts: total, approved, in review, rejected, flagged | int | derived from items |
 | Items | list | local items |
 | Manager contact (name, phone, chat handle) | — | org config [inferred] |

@@ -31,7 +31,7 @@ Staff can also push everything unsynced to CafeOps from here.
 
 ## 3. Content
 
-- Top app bar ([02 §3](02-dashboard-and-navigation.md#3-shared-top-app-bar)). Back is shown when there is back history. Title "Intake logs".
+- Top app bar ([Dashboard §3](dashboard-and-navigation.md#3-shared-top-app-bar)). Back is shown when there is back history. Title "Intake logs".
 - **Day filter**: a dropdown showing the current choice: "All dates", "Today", "Yesterday" or "This week". [observed]
 - **Search** field: "Search vendor, PO or item", with a clear (X) button. [observed]
 - **Tabs**, each with a count: "Needs attention (N)", "Not synced (N)", "Synced (N)". [observed]
@@ -46,7 +46,7 @@ Staff can also push everything unsynced to CafeOps from here.
   - vendor;
   - "Created by <user> · <created> · N item(s) to fix";
   - tap → Batch Detail.
-- **R-06.4** [observed] Item card: name, "<vendor> · <day>, <time>", QR tag and status badge (see [10 §3.4](10-sync-and-status-model.md#34-when-item-badges-are-shown-in-lists-observed)). Tap → Item Detail.
+- **R-06.4** [observed] Item card: name, "<vendor> · <day>, <time>", QR tag and status badge (see [Sync model §3.4](sync-and-status-model.md#34-when-item-badges-are-shown-in-lists-observed)). Tap → Item Detail.
 - **R-06.5** [observed] The count is the number of flagged items shown.
 - Empty state: "No items need your attention." [observed]
 
@@ -59,13 +59,13 @@ Staff can also push everything unsynced to CafeOps from here.
   - sub-line: "<used> used · <free> free", plus " · syncs when online" when offline;
   - a linear progress bar while syncing;
   - **Sync all** button.
-- **R-06.8** [observed] **Sync all** is disabled when there are no Saved-locally batches or a sync is already running. Behavior: [10 §7](10-sync-and-status-model.md#7-sync).
+- **R-06.8** [observed] **Sync all** is disabled when there are no Saved-locally batches or a sync is already running. Behavior: [Sync model §7](sync-and-status-model.md#7-sync).
 - Batch card: vendor, "Created by <user> · <created>", "N item(s)", status badge. Tap → Batch Detail. [observed]
 - Empty state: "Everything on this device is synced." [observed]
 
 ### 4.3 Synced
 
-- **R-06.9** [observed] Shows batches with stored status `synced`. Their display badge can be Approved, Partly approved, Rejected or Needs attention ([10 §3.2](10-sync-and-status-model.md#32-batch-display-status-observed)).
+- **R-06.9** [observed] Shows batches with stored status `synced`. Their display badge can be Approved, Partly approved, Rejected or Needs attention ([Sync model §3.2](sync-and-status-model.md#32-batch-display-status-observed)).
 - Same batch card as Not synced.
 - [inferred] Empty state not designed (Q-06.6).
 

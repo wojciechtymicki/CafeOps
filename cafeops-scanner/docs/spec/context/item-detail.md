@@ -2,7 +2,7 @@
 
 Covers **Item Detail**: the reviewer banners, the **Reviewer notes** sheet, captured photos with the **Lightbox**, extracted metadata with edit mode, physical tracking (re-assign tag) and remove item.
 
-Tags: **[observed]** = visible in the design. **[inferred]** = assumption; confirm before building.
+Tags: **[observed]** = visible in the design. **[inferred]** = assumption; confirm before building. **[decided]** = confirmed by the product owner (see [Overview › Decisions](../00-overview.md#decisions)).
 
 ## 1. Purpose and user goal
 
@@ -29,8 +29,8 @@ Shows everything captured for one item, and why a reviewer returned or rejected 
 
 ### 3.1 Header [observed]
 
-- Back. The item's status badge ([10 §3.3](10-sync-and-status-model.md#33-item-display-status-observed)).
-- **Contact manager** icon: shown when the item is Needs attention, In review or Rejected. It opens the sheet in [07 §6](07-batch-detail.md#6-contact-manager-sheet-observed).
+- Back. The item's status badge ([Sync model §3.3](sync-and-status-model.md#33-item-display-status-observed)).
+- **Contact manager** icon: shown when the item is Needs attention, In review or Rejected. It opens the sheet in [Batch detail §6](batch-detail.md#6-contact-manager-sheet-observed).
 - **More actions** (⋮): shown only when the item is editable (R-08.1) and not in edit mode. Contains **Edit metadata** and **Remove item**.
 - Vendor, item name, and "Scanned by <user> · <day>, <time>".
 
@@ -63,7 +63,7 @@ Shows everything captured for one item, and why a reviewer returned or rejected 
 ### 3.5 Physical tracking [observed]
 
 - "Assigned QR tag" and the tag ID ("—" if none).
-- **Re-assign**: shown only when the item is editable (R-08.1). Opens Tag Assignment in reassign mode ([05](05-qr-tag-assignment.md)).
+- **Re-assign**: shown only when the item is editable (R-08.1). Opens Tag Assignment in reassign mode ([Tagging](../03-qr-tagging.md)).
 - The section is hidden in edit mode.
 
 ## 4. States
@@ -84,7 +84,7 @@ Shows everything captured for one item, and why a reviewer returned or rejected 
 
 | Control | Action | Conditions | Tag |
 |---|---|---|---|
-| Fix now (banner or notes) | Open the camera in fix mode at the flagged step ([04 §7.4](04-item-capture.md#74-fix-mode-replace-a-flagged-photo-observed)). | Needs attention only. | [observed] |
+| Fix now (banner or notes) | Open the camera in fix mode at the flagged step ([Capture §7.4](../02-item-capture.md#74-fix-mode-replace-a-flagged-photo-observed)). | Needs attention only. | [observed] |
 | Learn more | Open **Reviewer notes**. | Needs attention only. | [observed] |
 | Photo tile | Open the Lightbox. | — | [observed] |
 | ⋮ › Edit metadata | Enter edit mode with the current values. | Editable. | [observed] |
@@ -106,10 +106,10 @@ Actions: **Close**, **Fix now**. The sheet is dismissed by dragging down or tapp
 
 ## 6. Business rules
 
-- **R-08.1** [observed] An item is **editable** only if its batch is Saved locally (`unsynced`) and the item isn't Approved. Edit metadata, Remove item and Re-assign all depend on this ([10 §5](10-sync-and-status-model.md#5-edit-locks)).
+- **R-08.1** [observed] An item is **editable** only if its batch is Saved locally (`unsynced`) and the item isn't Approved. Edit metadata, Remove item and Re-assign all depend on this ([Sync model §5](sync-and-status-model.md#5-edit-locks)).
 - **R-08.2** [observed] **Fix now** is available on flagged items even though their batch is uploaded and otherwise read-only.
 - **R-08.3** [observed] After a fix, the item goes back to `local` with its flag cleared ("queued for re-review").
-- **R-08.4** [inferred] The replaced photo is uploaded with the next sync and sent back to review.
+- **R-08.4** [decided] The replaced photo is uploaded (right away when online, otherwise by automatic sync) and goes back to the review tool. The item shows Saved locally, then In review. It becomes **Approved** only when an admin approves it ([Sync model §3.3](sync-and-status-model.md#33-item-display-status-observed)).
 - **R-08.5** [observed] A rejected item offers no action other than Contact manager.
 
 ## 7. Data
@@ -130,7 +130,7 @@ Actions: **Close**, **Fix now**. The sheet is dismissed by dragging down or tapp
 
 ## 8. Edge cases
 
-- An item whose tag was moved to another item: "Assigned QR tag —". [observed] [inferred] It may need a prompt to tag it again (Q-05.4).
+- An item whose tag was moved to another item: "Assigned QR tag —". [observed] [inferred] It may need a prompt to tag it again (Q-T.4).
 - The last item is removed from a batch: the batch remains with 0 items. [observed]
 - A flagged item whose batch is still local can't happen in normal flow, because flags come after upload. [inferred]
 - An item created via the catalog (no barcode): GTIN "—", and the step-1 photo is missing. [inferred] The design doesn't define what tile 1 shows then (Q-08.6).
@@ -140,7 +140,7 @@ Actions: **Close**, **Fix now**. The sheet is dismissed by dragging down or tapp
 - **Q-08.1** Remove item has no confirmation, unlike Discard batch. Is that intended?
 - **Q-08.2** Should metadata edits be validated (GTIN digits and length, expiry date format)? Should edits be marked as manual for the reviewer?
 - **Q-08.3** The README says "Tags can be reassigned later from Item detail", but the design only allows it before upload. Should tags be re-assignable after upload, for example when a tag falls off?
-- **Q-08.4** After a fix, which badge should the item show, and can the user see the re-review progress? (See Q-10.6.)
+- **Q-08.4** ✅ *Resolved:* after a fix the item shows Saved locally, then In review, then Approved once an admin approves it (R-08.4).
 - **Q-08.5** Can staff respond to or dispute a rejection, or is Contact manager the only path?
 - **Q-08.6** What should photo tile 1 show when the barcode was entered manually or picked from the catalog (no photo)?
 - **Q-08.7** Does the Lightbox need anything beyond pinch-to-zoom (swipe between photos, retake)?

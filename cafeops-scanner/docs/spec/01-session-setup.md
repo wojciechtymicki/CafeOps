@@ -2,13 +2,15 @@
 
 Covers the **Session Entry Modal** ("New receiving"), the invoice camera ("Delivery invoice") and the date picker ("Select delivery date").
 
-Tags: **[observed]** = visible in the design. **[inferred]** = assumption; confirm before building.
+Tags: **[observed]** = visible in the design. **[inferred]** = assumption; confirm before building. **[decided]** = confirmed by the product owner (see [Overview › Decisions](00-overview.md#decisions)).
 
 ## 1. Purpose and user goal
 
 Before scanning items, staff open a **batch** for the delivery. They photograph the invoice or ticket, and the app reads vendor, PO number and delivery date from it. Staff check and correct those values, then start receiving. Linking the batch to the invoice and PO lets CafeOps match invoices.
 
 ## 2. Entry points and navigation
+
+**Dashboard** and **Navigation drawer** are outside the core scope. How the flow is reached in the first build: [Shared rules §2](04-shared-rules-and-data.md#2-scope-boundary).
 
 | From | Trigger | Lands on |
 |---|---|---|
@@ -22,7 +24,7 @@ Before scanning items, staff open a **batch** for the delivery. They photograph 
 | Delivery date field | date picker dialog [observed] |
 | Start receiving (valid) | **Guided Camera Scanner**, step 1, for the new batch [observed] |
 
-- **R-03.1** [observed] Every time the modal opens, the form resets: no pages, empty vendor and PO, date = today.
+- **R-S.1** [observed] Every time the modal opens, the form resets: no pages, empty vendor and PO, date = today.
 
 ## 3. Session Entry Modal
 
@@ -44,24 +46,25 @@ Before scanning items, staff open a **batch** for the delivery. They photograph 
 | Default | No pages. Fields empty except the date (today). | [observed] |
 | Reading invoice | Right after the first page is kept, Vendor and PO show a reading indicator. Help texts: "Reading vendor from invoice…" and "Reading PO from invoice…". PO placeholder: "Reading invoice…". | [observed] |
 | Filled from invoice | Vendor, PO and date are set. Help: "Found on invoice · edit if needed". Date help: "Found on invoice · today", or just "Found on invoice". | [observed] |
-| Not found on invoice | Vendor help: "Not found on invoice · enter manually". PO help: "No PO found on invoice · enter it manually". | [observed] (states exist; trigger see Q-03.7) |
+| Not found on invoice | Vendor help: "Not found on invoice · enter manually". PO help: "No PO found on invoice · enter it manually". | [observed] (states exist; trigger see Q-S.7) |
 | Vendor mismatch | The user typed a vendor before the read finished, and it differs from the invoice. Help: "Entered manually · invoice shows a different name". An action chip appears: **Use "<invoice vendor>" from invoice**. | [observed] |
 | Vendor focused | The other sections hide. A suggestion list shows under the field (see §3.4). | [observed] |
 | Validation error | Empty Vendor: "Enter the vendor to continue". Empty PO: "Enter the PO number to continue". Both fields show their error state. | [observed] |
+| Validation error, no invoice | No page attached when **Start receiving** is tapped: the invoice section shows an error. No copy is designed (Q-S.11). | [decided] / [inferred] copy |
 
 ### 3.3 Interactions
 
 | Control | Action | Conditions / result | Tag |
 |---|---|---|---|
-| Close (X) | Close the modal | No confirmation. Captured pages and entered data are discarded (see Q-03.6). | [observed] |
+| Close (X) | Close the modal | No confirmation. Captured pages and entered data are discarded (see Q-S.6). | [observed] |
 | Photograph the invoice / Add more pages | Open the invoice camera | — | [observed] |
 | Page thumbnail X | Remove that page | Pages renumber. | [observed] |
 | Vendor name | Type a vendor | Help becomes "Entered manually". Clearing the field resets the help. | [observed] |
-| Vendor suggestion | Pick a known vendor | See R-03.6. | [observed] |
+| Vendor suggestion | Pick a known vendor | See R-S.6. | [observed] |
 | Use "<vendor>" from invoice | Replace the typed vendor with the invoice vendor | Help becomes "Found on invoice · edit if needed". | [observed] |
 | PO number | Type the PO | Only digits and `-` are accepted. Help becomes "Entered manually". If cleared while pages exist: "No PO found on invoice · enter it manually". | [observed] |
 | Delivery date | Open the date picker | — | [observed] |
-| Start receiving | Validate, then create the batch | See R-03.8 – R-03.10. | [observed] |
+| Start receiving | Validate, then create the batch | See R-S.8 – R-S.10. | [observed] |
 
 ### 3.4 Vendor suggestions [observed]
 
@@ -72,24 +75,26 @@ Before scanning items, staff open a **batch** for the delivery. They photograph 
 
 ### 3.5 Rules
 
-- **R-03.2** [observed] Invoice OCR runs once, when the first page is kept (page count goes from 0 to 1).
-- **R-03.3** [observed] If the user has not typed a vendor, OCR fills Vendor.
-- **R-03.4** [observed] If the user has typed a vendor:
+- **R-S.2** [observed] Invoice OCR runs once, when the first page is kept (page count goes from 0 to 1).
+- **R-S.3** [observed] If the user has not typed a vendor, OCR fills Vendor.
+- **R-S.4** [observed] If the user has typed a vendor:
   - it matches the invoice vendor (case-insensitive) → the state becomes "found";
   - it doesn't match → the state becomes "mismatch" and the typed value is kept.
-- **R-03.5** [observed] OCR also fills PO and delivery date.
-- **R-03.6** [observed] Picking a suggestion sets the vendor. The state becomes:
+- **R-S.5** [observed] OCR also fills PO and delivery date.
+- **R-S.6** [observed] Picking a suggestion sets the vendor. The state becomes:
   - "found" if it equals the invoice vendor;
   - "mismatch" if the invoice shows a different vendor;
   - "manual" otherwise.
-- **R-03.7** [observed] The user can keep a mismatched vendor. It does not block **Start receiving**.
-- **R-03.8** [observed] **Start receiving** requires a non-empty Vendor and a non-empty PO (after trimming). Invoice pages are **not** required. See Q-03.1.
-- **R-03.9** [observed] On success a batch is created with:
+- **R-S.7** [observed] The user can keep a mismatched vendor. It does not block **Start receiving**.
+- **R-S.8** **Start receiving** requires:
+  - at least one invoice page [decided] (the prototype doesn't enforce this);
+  - a non-empty Vendor and a non-empty PO, after trimming [observed].
+- **R-S.9** [observed] On success a batch is created with:
   - a new sequential id;
   - vendor (trimmed), PO (trimmed), delivery date and invoice pages;
   - created = now, created by = current user;
   - status `unsynced` (Saved locally).
-- **R-03.10** [observed] The new batch becomes the active batch and the camera opens at step 1.
+- **R-S.10** [observed] The new batch becomes the active batch and the camera opens at step 1.
 
 ## 4. Invoice camera ("Delivery invoice")
 
@@ -110,7 +115,7 @@ Before scanning items, staff open a **batch** for the delivery. They photograph 
 | Searching | "Fit the whole page inside the frame" | [observed] |
 | Page found, Auto on | "Page found · hold steady". Captures automatically after a short hold. | [observed] |
 | Page found, Auto off | "Page found — tap to capture" | [observed] |
-| Glare | "Glare on page · tilt or turn flash off" (warning style) | [observed]; trigger see Q-03.9 |
+| Glare | "Glare on page · tilt or turn flash off" (warning style) | [observed]; trigger see Q-S.9 |
 | Analyzing | "Checking page…" overlay | [observed] |
 
 ### 4.3 Review sheet (after capture) [observed]
@@ -134,19 +139,19 @@ Before scanning items, staff open a **batch** for the delivery. They photograph 
 | Strip thumbnail | Opens that page's review sheet. | [observed] |
 | Done · N / Close (X) | Back to the form. | [observed] |
 
-- **R-03.11** [observed] An unreadable page cannot be kept.
-- **R-03.12** [observed] The thumbnail of the page being reviewed or retaken is highlighted in the strip.
+- **R-S.11** [observed] An unreadable page cannot be kept.
+- **R-S.12** [observed] The thumbnail of the page being reviewed or retaken is highlighted in the strip.
 
 ## 5. Date picker ("Select delivery date")
 
-- **R-03.13** [observed] Modal calendar:
+- **R-S.13** [observed] Modal calendar:
   - headline with the selected date (e.g. "Mon, Oct 12");
   - month label with previous/next arrows;
   - weekday header S M T W T F S.
-- **R-03.14** [observed] Future dates are disabled. **Next month** is disabled while the current month is shown.
-- **R-03.15** [observed] Today is outlined. The selected date is filled.
-- **R-03.16** [observed] **Cancel** keeps the previous date. **OK** applies the selection.
-- **R-03.17** [observed] Date help text below the field:
+- **R-S.14** [observed] Future dates are disabled. **Next month** is disabled while the current month is shown.
+- **R-S.15** [observed] Today is outlined. The selected date is filled.
+- **R-S.16** [observed] **Cancel** keeps the previous date. **OK** applies the selection.
+- **R-S.17** [observed] Date help text below the field:
   - "Found on invoice", plus " · today" when it is today, if OCR set it;
   - otherwise "Today" or "Past delivery".
 
@@ -154,7 +159,7 @@ Before scanning items, staff open a **batch** for the delivery. They photograph 
 
 | Field | Type | Required | Source | Editable |
 |---|---|---|---|---|
-| Invoice pages | ordered list of images (≥0) | no [observed] (Q-03.1) | camera | add / retake / delete / remove |
+| Invoice pages | ordered list of images (≥1) | yes [decided] | camera | add / retake / delete / remove |
 | Vendor name | string | yes | invoice OCR, suggestion or typed | yes |
 | Vendor read state | reading / found / mismatch / none / manual | — | system | — |
 | Invoice vendor (as read) | string | — | invoice OCR | no |
@@ -166,21 +171,22 @@ Before scanning items, staff open a **batch** for the delivery. They photograph 
 
 ## 7. Edge cases
 
-- The user removes every page after OCR ran: the fields keep their values. [observed]
-- The user adds pages after the first: OCR does not run again. [observed] (Q-03.2)
-- The user retakes page 1: OCR does not run again. [observed] (Q-03.2)
-- Offline: the whole flow works. [observed]. [inferred] OCR runs on the device. See Q-03.8.
+- The user removes every page after OCR ran: the fields keep their values [observed], but **Start receiving** is blocked until a page is added again [decided].
+- The user adds pages after the first: OCR does not run again. [observed] (Q-S.2)
+- The user retakes page 1: OCR does not run again. [observed] (Q-S.2)
+- Offline: the whole flow works. [observed]. [inferred] OCR runs on the device. See Q-S.8.
 - An unknown vendor is typed: "New vendor · it will be added to CafeOps". [observed]
 
 ## 8. Open questions
 
-- **Q-03.1** Is an invoice photo required to start receiving? The section says "Required for invoice matching in CafeOps", but **Start receiving** only checks Vendor and PO.
-- **Q-03.2** Should OCR re-run, or merge, when pages are added, retaken or deleted? Today only the first page is read.
-- **Q-03.3** What PO format should be validated (for example `4500-NNNN`)? Today any mix of digits and dashes is accepted.
-- **Q-03.4** Does a new vendor need approval in CafeOps, or is it created right away? Is a mismatch between the typed and invoice vendor reported to the reviewer?
-- **Q-03.5** Is there a limit on how far back the delivery date can go? Should a past date need a reason?
-- **Q-03.6** Closing the modal discards captured pages and entered data without confirmation. Is that intended?
-- **Q-03.7** When exactly does the "not found on invoice" state show, for example when OCR returns no vendor or PO?
-- **Q-03.8** Does invoice OCR run on the device (so it works offline) or in CafeOps?
-- **Q-03.9** What triggers the glare warning? The prototype links it to flash being On; a real build would detect it from the image.
-- **Q-03.10** Is there a maximum number of invoice pages?
+- **Q-S.1** ✅ *Resolved:* an invoice photo is required to start receiving (R-S.8).
+- **Q-S.2** Should OCR re-run, or merge, when pages are added, retaken or deleted? Today only the first page is read.
+- **Q-S.3** What PO format should be validated (for example `4500-NNNN`)? Today any mix of digits and dashes is accepted.
+- **Q-S.4** Does a new vendor need approval in CafeOps, or is it created right away? Is a mismatch between the typed and invoice vendor reported to the reviewer?
+- **Q-S.5** Is there a limit on how far back the delivery date can go? Should a past date need a reason?
+- **Q-S.6** Closing the modal discards captured pages and entered data without confirmation. Is that intended?
+- **Q-S.7** When exactly does the "not found on invoice" state show, for example when OCR returns no vendor or PO?
+- **Q-S.8** Does invoice OCR run on the device (so it works offline) or in CafeOps?
+- **Q-S.9** What triggers the glare warning? The prototype links it to flash being On; a real build would detect it from the image.
+- **Q-S.10** Is there a maximum number of invoice pages?
+- **Q-S.11** What does the missing-invoice error say, and where does it show? Suggestion, following the other fields: "Add a photo of the invoice to continue" under the invoice section.

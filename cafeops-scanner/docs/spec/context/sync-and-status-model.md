@@ -2,7 +2,7 @@
 
 Cross-cutting rules for item and batch status, the status badges, edit locks, offline behavior and sync. Every feature file links here instead of repeating these rules.
 
-Tags: **[observed]** = visible in the design. **[inferred]** = assumption; confirm before building.
+Tags: **[observed]** = visible in the design. **[inferred]** = assumption; confirm before building. **[decided]** = confirmed by the product owner (see [Overview › Decisions](../00-overview.md#decisions)).
 
 ## 1. Purpose and user goal
 
@@ -16,7 +16,7 @@ Dock staff work at docks with poor connectivity. They need to:
 
 | Value | Meaning | Source |
 |---|---|---|
-| `local` | Captured on this device and not yet reviewed. Also used after a flagged photo is replaced ("queued for re-review"). | [observed] |
+| `local` | Captured on this device and not uploaded yet (for example captured offline). Also used after a flagged photo is replaced, until the new photo is uploaded ("queued for re-review"). | [observed] / [decided] |
 | `review` | A person at CafeOps is checking it, after the AI check flagged it for review. | [observed] |
 | `synced` | Approved and added to inventory. | [observed] |
 | `flagged` | Returned by a reviewer. Staff must fix a photo. Has `flag` (text) and `flagStep` (1–5). | [observed] |
@@ -32,6 +32,8 @@ Dock staff work at docks with poor connectivity. They need to:
 | `synced` | Upload done and review finished. | [observed] |
 
 A batch has no stored `rejected` or `flagged` value. Both are derived (see §3.2). [observed]
+
+Items upload one by one as soon as they're tagged, while online ([R-10.1](#4-lifecycle)). [inferred] So a batch stays `unsynced` only while at least one of its items hasn't been uploaded yet, typically items captured offline.
 
 ## 3. Display status (badges)
 
@@ -65,7 +67,11 @@ Evaluate the rules in order. The first match wins.
 3. Else, the item is `local` and the batch is `review` → **In review**.
 4. Else → **Approved**.
 
-> ⚠️ Rule 4 means an item whose flagged photo was just replaced (stored `local`) inside an already-synced batch shows **Approved**, although the snackbar says "queued for re-review". See Q-10.6.
+**Exception, replaced photos [decided]:** an item whose flagged photo was just replaced must **not** show Approved. It shows:
+- **Saved locally** until the new photo is uploaded;
+- then **In review** until an admin approves it in the review tool.
+
+Only that admin approval moves it to **Approved**. The prototype's rules show Approved straight away, which is wrong (Q-10.6, resolved).
 
 ### 3.4 When item badges are shown in lists [observed]
 
@@ -86,14 +92,16 @@ stateDiagram-v2
   InReview --> Approved
   InReview --> PartlyApproved: some rejected / still in review
   Approved --> NeedsAttention: reviewer returns an item
-  NeedsAttention --> SavedLocally: staff replaces photo (item → local)
-  SavedLocally --> Syncing: next sync [inferred]
+  NeedsAttention --> SavedLocally: staff replaces photo
+  SavedLocally --> InReview: replaced photo uploaded [decided]
+  InReview --> Approved: admin approves in the review tool [decided]
   InReview --> Rejected: all items rejected
 ```
 
 - **R-10.1** [observed] A new item is committed with status `local` when the user taps **Scan next item**, **Finish scanning** or the close icon on **Tag Assigned**.
+  [decided] While online, the item is uploaded to CafeOps right away. While offline, it waits for the automatic sync (R-10.10).
 - **R-10.2** [observed] A new batch is created with status `unsynced` when the user taps **Start receiving**.
-- **R-10.3** [inferred] Review outcomes (In review, Approved, Needs attention, Rejected) come from CafeOps. The device only receives them. The design never shows how or when they arrive (push or pull). See Q-10.2.
+- **R-10.3** [decided] Review happens in a separate review tool. Review outcomes (In review, Approved, Needs attention, Rejected) and the way they reach the device are another part of the system and **out of scope** for this app's spec. The app only displays the statuses it receives.
 - **R-10.4** [observed] The prototype moves a batch from Syncing straight to Approved, and every `local` item in it to `synced`, after a sync. This is a prototype shortcut. [inferred] The real result depends on the review.
 
 ## 5. Edit locks
@@ -121,9 +129,11 @@ stateDiagram-v2
 | Sync all / Force sync | Snackbar: "Offline. Batches stay saved on this device until connection returns." Nothing changes. | [observed] |
 | Intake Logs sync bar | Adds " · syncs when online" to the storage line. | [observed] |
 
-- **R-10.10** [inferred] Unsynced data syncs automatically when the device is back online. The README and the "syncs when online" copy say so, but the design has no trigger or indicator for it. See Q-10.1.
+- **R-10.10** [decided] Unsynced data syncs automatically as soon as the device gets its connection back. No user action is needed. The design shows no indicator for an automatic sync. [inferred] Reuse the manual-sync indicators in §7 (Syncing badges, progress bar, "Sending to CafeOps…").
 
 ## 7. Sync
+
+With per-item upload (R-10.1) and automatic sync (R-10.10), manual sync is a fallback. [inferred] Its main use is to retry right away, for example when automatic sync hasn't run yet.
 
 - **R-10.11** [observed] Manual sync entry points:
   - **Sync all** on Intake Logs › Not synced, which syncs every `unsynced` batch.
@@ -150,14 +160,14 @@ stateDiagram-v2
   - display status falls through to the stored status, because rule 2 in §3.2 needs items;
   - "Created by … · 0 items".
 - The device goes offline in the middle of a sync. Not designed. See Q-10.3.
-- Logging out with unsynced batches is allowed; the data stays on the device "under your name". See [09-profile-and-sign-out.md](09-profile-and-sign-out.md).
+- Logging out with unsynced batches is allowed; the data stays on the device "under your name". See [09-profile-and-sign-out.md](profile-and-sign-out.md).
 
 ## 10. Open questions
 
-- **Q-10.1** Does sync start automatically when the connection returns? If so, how is progress shown? Can it run in the background with the app closed?
-- **Q-10.2** How do review results (In review, Approved, Needs attention, Rejected) reach the device: push, pull on open, or pull-to-refresh? None of these is designed.
-- **Q-10.3** Sync failure: no error state, retry or partial-failure UI is designed (for example, 2 of 3 batches uploaded).
+- **Q-10.1** ✅ *Resolved:* sync starts automatically when the connection returns (R-10.10). Still open: can it run in the background with the app closed?
+- **Q-10.2** ✅ *Resolved:* out of scope. Review results come from another part of the system (R-10.3).
+- **Q-10.3** Sync failure: no error state, retry or partial-failure UI is designed (for example, 2 of 3 items uploaded).
 - **Q-10.4** What is stored status `review` for a batch, and who sets it? No sample batch uses it.
 - **Q-10.5** How long do synced batches and photos stay on the device? Is there a cleanup rule?
-- **Q-10.6** After a flagged photo is replaced, which badge should the item show? Today the rules show **Approved** while the copy says "queued for re-review". Does the item need its own re-upload status?
-- **Q-10.7** Are status updates tracked per item (an item uploads as soon as it's tagged while online) or per batch? See Q-05.1.
+- **Q-10.6** ✅ *Resolved:* after a photo is replaced, the item shows Saved locally, then In review, and becomes Approved only when an admin approves it in the review tool (§3.3).
+- **Q-10.7** ✅ *Resolved:* items upload one by one as soon as they're tagged while online (R-10.1).
