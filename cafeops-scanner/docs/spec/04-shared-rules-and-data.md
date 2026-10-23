@@ -162,7 +162,27 @@ The core flows are entered from, and exit to, screens that are **outside the cur
 | Product | GTIN, name | CafeOps product database; every scanned product exists there [decided] |
 | Catalog entry | name, category | defined in CafeOps, available offline [decided] |
 
-## 9. Open questions
+## 9. Decisions made while building [inferred]
+
+Gaps the spec doesn't cover, filled while building the prototype (2026-10-23). Each one is easy to change.
+
+| Area | Decision |
+|---|---|
+| Unfinished item + new batch | Starting a new batch or skipping while an item is unfinished asks "Discard the unfinished item?", with **Resume item** / **Discard**. |
+| Resume prompt | A dialog titled "Continue last session?" showing vendor, PO and the step reached, with **Start new** / **Continue**. |
+| App closed on Tag Assigned | Resumes at Tag Assignment; the tag is read again. |
+| QR payload | `QR-<digits>` (any case) or bare digits; anything else is ignored. |
+| Tag in use, still in view | The rejected tag is ignored while it stays in frame, and read again only after 2 s out of frame. |
+| Scan button on Tag Assignment | Fallback; reads the tag seen in the last 1.5 s, otherwise "No QR tag found. Center the tag in the frame." |
+| Invoice auto-capture | After a page is kept, auto-capture waits until the page has left the frame, so the same page isn't captured twice. |
+| Flash "Auto" on the web | The torch turns on while low light is detected. |
+| Invoice "Auto-cropped" | The photo as framed; no perspective correction. |
+| Batch ids | `B-0001`, `B-0002`, … |
+| Lot / best-by reading | In-browser OCR (Tesseract.js, self-hosted, cached after first use). Low-confidence text leaves the fields empty. |
+| Demo data | Seeded CafeOps history (one provolone item, lot B8491, tag QR-104118) to demo duplicate match and the tag-in-use safeguard. |
+| System back on the start screen | A web app can't close itself, so back does nothing unless invoice pages need the discard dialog. |
+
+## 10. Open questions
 
 - **Q-X.1** ✅ *Resolved:* the start screen is always New receiving, with Skip (§2.1).
 - **Q-X.2** ✅ *Resolved:* nothing is sent in the test build. Exits return to New receiving [inferred] (§2.2).

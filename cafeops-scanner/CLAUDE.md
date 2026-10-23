@@ -21,3 +21,13 @@ Shared rules and the data model are in `docs/spec/04-shared-rules-and-data.md`. 
 - When the design changes (Claude Design project `Dock Scanner.dc.html`, local copy in `design/`), update the affected spec files in the same change, including those in `context/`:
   - update the source date in `00-overview.md`;
   - keep the question tables (`00-overview.md` for the core files, `context/README.md` for context) in sync with the per-file lists.
+
+## App (`app/`)
+
+Flutter web app (Flutter 3.47, `material_ui` for Material widgets, Riverpod, IndexedDB via `idb_shim`), installable as a PWA. Material 3 Expressive tokens live in `lib/core/theme/`.
+
+- Tests: `cd app && flutter test` (unit + widget flow tests with a fake camera).
+- Release build with offline service worker: `app/tool/build_web.sh` (Flutter build + Workbox `sw.js`).
+- Local preview: serve `app/build/web` (launch config `dock-scanner`, port 8080). Add `?sim=1` for the simulated camera; desktop browsers use it by default, phones use the real camera.
+- Deploy: `app/tool/deploy.sh` (Vercel project `dock-scanner`; preview by default, `--prod` for production).
+- The simulated camera and its Demo controls (flask icon) are a dev tool, not product behavior.

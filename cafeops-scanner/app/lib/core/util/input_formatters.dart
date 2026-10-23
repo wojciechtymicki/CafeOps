@@ -1,0 +1,43 @@
+import 'package:flutter/services.dart';
+
+/// PO number: digits and `-` only (spec 01 §3.3).
+final poInputFormatter = FilteringTextInputFormatter.allow(RegExp(r'[0-9-]'));
+
+/// Digits only (manual barcode, manual tag number).
+final digitsOnlyFormatter = FilteringTextInputFormatter.digitsOnly;
+
+/// Lot numbers are uppercased as typed (R-C.4).
+class UpperCaseFormatter extends TextInputFormatter {
+  const UpperCaseFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) =>
+      newValue.copyWith(text: newValue.text.toUpperCase());
+}
+
+/// Best-by input: digits, with slashes inserted as MM/DD/YYYY.
+class MdyDateFormatter extends TextInputFormatter {
+  const MdyDateFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final clipped = digits.length > 8 ? digits.substring(0, 8) : digits;
+    final b = StringBuffer();
+    for (var i = 0; i < clipped.length; i++) {
+      if (i == 2 || i == 4) b.write('/');
+      b.write(clipped[i]);
+    }
+    final text = b.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
