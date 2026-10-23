@@ -17,19 +17,32 @@ One **batch** (delivery) contains many **items**. Each item is 5 photos, the dat
 
 ## 2. Scope boundary
 
+### 2.1 Prototype build [decided]
+
+The current build is a **test prototype** of the core loop:
+
+| Decision | Effect | Source |
+|---|---|---|
+| The start screen is always **New receiving** (Session Entry Modal), and the user can skip it. | No Dashboard or home screen. **Skip** creates a batch without details and opens the camera ([01 R-S.21](01-session-setup.md#35-rules)). | Q-X.1, Q-S.12 |
+| Data isn't sent anywhere. | No upload or sync in this build. Everything stays on the device. Messages use the saved-on-device wording. | Q-X.2 |
+| Sign-in is out of scope. | No sign-in screen. [inferred] A fixed test user and device name fill "created by" and "scanned by". | Q-X.3 |
+| The invoice is only photographed. | Vendor, PO and date are typed in by hand. | Q-S.2 |
+| Ingredients and nutrition are processed in CafeOps after the session. | They are photos only on the device. | Q-C.10 |
+
+### 2.2 Boundary with out-of-scope screens
+
 The core flows are entered from, and exit to, screens that are **outside the current scope**. Those screens are specified in [context/](context/README.md) and will be built later.
 
-| Boundary | Out-of-scope screen in the design | Core-flow behavior | First build |
-|---|---|---|---|
-| Start a batch | **Dashboard** "New delivery", **Navigation drawer** "Start new receiving" | Opens **Session Entry Modal** | [inferred] A minimal home with **New receiving** (Q-X.1) |
-| Continue a batch | **Dashboard** "Continue last receiving" | Opens the camera on the active batch (R-X.6) | [inferred] **Continue** on the same minimal home (Q-X.1) |
-| Add items | **Batch Detail** "Add items" | Opens the camera on that batch | Not reachable until Batch Detail exists |
-| Resume after relaunch | App launch | Resume prompt ([02 §7.5](02-item-capture.md#75-resume-an-interrupted-item-decided)) | In scope [decided] |
-| Close camera / discard item | **Batch Detail** | Return there | [inferred] Return to the minimal home (Q-X.2) |
-| Finish scanning | **Intake Logs** › Not synced | Return there with a snackbar | [inferred] Return to the minimal home, keeping the snackbar (Q-X.2) |
-| Fix a flagged photo | **Item Detail** "Fix now" | Fix mode ([02 §7.4](02-item-capture.md#74-fix-mode-replace-a-flagged-photo-observed)) | **Deferred**, needs Item Detail (Q-X.6) |
-| Re-assign an item's tag | **Item Detail** "Re-assign" | Reassign mode ([03](03-qr-tagging.md)) | **Deferred**, needs Item Detail (Q-X.6) |
-| Who is signed in | **Sign in** | The user name and device name are recorded on batches and items | [inferred] Assume a signed-in user (Q-X.3) |
+| Boundary | Out-of-scope screen in the design | Prototype build |
+|---|---|---|
+| Start a batch | **Dashboard** "New delivery", **Navigation drawer** "Start new receiving" | App start opens **New receiving** directly [decided] |
+| Continue a batch | **Dashboard** "Continue last receiving" | The resume prompt on launch ([02 §7.5](02-item-capture.md#75-resume-an-interrupted-item-decided)) [decided] |
+| Add items | **Batch Detail** "Add items" | Not available |
+| Close camera / discard item | **Batch Detail** | Back to **New receiving** [inferred] |
+| Finish scanning | **Intake Logs** › Not synced | Back to **New receiving**, with the snackbar [inferred] |
+| Fix a flagged photo | **Item Detail** "Fix now" | **Deferred** until Item Detail is built [decided, delegated] |
+| Re-assign an item's tag | **Item Detail** "Re-assign" | **Deferred** until Item Detail is built [decided, delegated] |
+| Who is signed in | **Sign in** | Out of scope; assume a test user [decided] / [inferred] |
 
 ## 3. Identity
 
@@ -42,7 +55,7 @@ The core flows are entered from, and exit to, screens that are **outside the cur
 - **R-X.4** [observed] An item is committed with status `local` when the user taps **Scan next item**, **Finish scanning** or the close (X) on **Tag Assigned**.
   [decided] While online, the item is uploaded to CafeOps right away. While offline, it waits.
 - **R-X.5** [decided] Anything waiting syncs automatically as soon as the device gets its connection back.
-- How failed uploads are retried is not designed (Q-X.4).
+- **R-X.13** [decided] The prototype build sends nothing, so R-X.4 and R-X.5 apply to the real app only. Retry for failed uploads is not designed yet (Q-X.4).
 
 ### 4.1 Offline signals inside the core flows [observed]
 
@@ -60,7 +73,16 @@ The core flows are entered from, and exit to, screens that are **outside the cur
 
 - **R-X.8** [observed] The **Guided Camera Scanner** and **Tag Assignment** are never added to the back stack. Going back from a screen opened after them skips over them.
 - **R-X.9** [observed] **Finish scanning** clears the back stack.
-- Android system back inside the camera and tag flows is not designed (Q-X.5).
+- **R-X.14** [decided, delegated] Android system back follows one principle: close the topmost sheet or dialog first. Otherwise, do what the screen's own close or cancel control does. It never silently loses data.
+
+  | Screen | System back |
+  |---|---|
+  | New receiving (start screen) | With photographed pages: the discard dialog ([01 R-S.22](01-session-setup.md#35-rules)). Otherwise: leave the app. |
+  | Invoice camera | Same as **Done** / close: back to the form |
+  | Date picker | Same as **Cancel** |
+  | Guided Camera Scanner | Close the open sheet. Otherwise same as Close (X); progress is kept ([02 §6](02-item-capture.md#6-interactions)). |
+  | Tag Assignment | Close the open sheet or dialog. Otherwise same as Close (X): **Cancel this item?** ([03](03-qr-tagging.md)) |
+  | Tag Assigned | Ignored; the user must choose **Scan next item** or **Finish scanning** ([03 R-T.20](03-qr-tagging.md#71-content-observed)) |
 
 ## 7. Feedback
 
@@ -75,14 +97,13 @@ The core flows are entered from, and exit to, screens that are **outside the cur
 | Field | Type | Required | Source |
 |---|---|---|---|
 | id | string, sequential | yes | system |
-| vendor | string | yes | invoice OCR, suggestion or typed |
-| vendorReadState | reading / found / mismatch / none / manual | — | system |
-| invoiceVendor | string | — | invoice OCR |
-| po | string, digits and `-` | yes | invoice OCR or typed |
-| deliveryDate | date, ≤ today | yes (defaults to today) | invoice OCR or picker |
-| invoicePages | list of InvoicePage, ≥1 | yes [decided] | invoice camera |
+| vendor | string | yes (unless skipped, Q-S.12) | typed or suggestion [decided] |
+| po | string, digits and `-` | yes (unless skipped) | typed [decided] |
+| deliveryDate | date, today minus 1 month … today [decided] | yes (defaults to today) | picker |
+| invoicePages | list of InvoicePage, ≥1 | yes (unless skipped) [decided] | invoice camera |
 | createdAt / createdBy | timestamp / user | yes | system |
 | status | `unsynced` at creation; later values in [context/sync-and-status-model.md](context/sync-and-status-model.md) | yes | system |
+| detailsSkipped | bool | — | set when the user taps Skip [decided, delegated] |
 
 ### 8.2 InvoicePage
 
@@ -98,10 +119,10 @@ The core flows are entered from, and exit to, screens that are **outside the cur
 |---|---|---|---|
 | id | string | yes | system |
 | batchId | ref | yes | session |
-| name | string | yes | barcode lookup [inferred], catalog pick, or previous match |
-| gtin | digits or "—" | yes ("—" for catalog items) | barcode, OCR or typed |
+| name | string | yes | CafeOps product database by GTIN [decided], catalog pick, or previous match |
+| gtin | 14 digits, zero-padded, valid GS1 check digit; or "—" | yes ("—" for catalog items) | recognized by the camera; typed only as a fallback, through the validation loop ([02 §7.1](02-item-capture.md#71-enter-barcode-manually-validation-loop)) [decided] |
 | lot | string, uppercase | yes | step 2 OCR or typed |
-| bestBy | `MM/DD/YYYY` or empty | no [observed] (Q-C.5) | step 2 OCR or typed |
+| bestBy | `MM/DD/YYYY`, a real date [decided] | yes [decided] | step 2 OCR or typed |
 | photos | 5 × CapturePhoto | see [02 §9](02-item-capture.md#9-data) | camera or reused |
 | photosReused | bool | — | duplicate match |
 | qrTag | `QR-NNN` | yes | tag flow |
@@ -113,7 +134,7 @@ The core flows are entered from, and exit to, screens that are **outside the cur
 | Field | Type | Notes |
 |---|---|---|
 | step | 1–5 | Barcode, Lot & exp., Packaging, Ingredients, Nutrition |
-| image | image | missing for step 1 when the barcode was typed or picked from the catalog |
+| image | image | missing only for step 1 of catalog items; kept after manual barcode entry [decided, delegated] |
 | quality | sharpness, barcode detected, OCR readability (word count), regions found, package edges | must pass to continue |
 | reusedFrom | item ref | set for steps 3–5 when reused |
 
@@ -121,9 +142,8 @@ The core flows are entered from, and exit to, screens that are **outside the cur
 
 | Field | Type | Notes |
 |---|---|---|
-| id | `QR-` + digits (at least 3) | unique across the whole system [decided] |
+| id | `QR-` + 6 digits for now; format may change [decided] | unique across the whole system; always free when handed out [decided] |
 | item | ref | one item per tag |
-| history | list of earlier links | [inferred] "the old link moves to history" |
 
 ### 8.6 InProgressItem (resume draft) [decided]
 
@@ -132,20 +152,21 @@ The core flows are entered from, and exit to, screens that are **outside the cur
 | batchId | ref | |
 | step | 1–5 | where the user left |
 | photos and data so far | partial Item | kept until the item is committed or discarded |
-| owner | user | [inferred] (Q-C.16) |
+| owner | user | only the same user can resume it [decided] |
 
 ### 8.7 Reference data
 
 | Entity | Fields | Source |
 |---|---|---|
 | Vendor | name | vendors seen before; new vendors are created in CafeOps [observed] |
-| Catalog entry | name, category | ingredient catalog for items without a barcode (Q-C.7) |
+| Product | GTIN, name | CafeOps product database; every scanned product exists there [decided] |
+| Catalog entry | name, category | defined in CafeOps, available offline [decided] |
 
 ## 9. Open questions
 
-- **Q-X.1** How are the core flows reached in the first build, before the Dashboard exists? Is a minimal home with **New receiving** and **Continue** acceptable?
-- **Q-X.2** Where should **Finish scanning**, camera close and **Discard item** land in the first build, while Batch Detail and Intake Logs don't exist?
-- **Q-X.3** Is sign-in part of the first build, or can a signed-in user and device name be assumed?
-- **Q-X.4** How are failed uploads retried, and what does the user see? (Same issue as Q-10.3 in context.)
-- **Q-X.5** How should the Android system back button behave in the camera and tag flows? (See also Q-02.5 in context.)
-- **Q-X.6** Are fix mode and tag reassign, both entered from Item Detail, deferred until Item Detail is built?
+- **Q-X.1** ✅ *Resolved:* the start screen is always New receiving, with Skip (§2.1).
+- **Q-X.2** ✅ *Resolved:* nothing is sent in the test build. Exits return to New receiving [inferred] (§2.2).
+- **Q-X.3** ✅ *Resolved:* sign-in is out of scope for now (§2.1).
+- **Q-X.4** ✅ *Resolved for the prototype:* nothing is sent, so there's nothing to retry (R-X.13). Needs an answer before real sync is built.
+- **Q-X.5** ✅ *Resolved (delegated):* close the top sheet first, otherwise act like the screen's own close; never lose data silently (R-X.14).
+- **Q-X.6** ✅ *Resolved (delegated):* yes, fix mode and tag reassign wait until Item Detail is built (§2.2).
