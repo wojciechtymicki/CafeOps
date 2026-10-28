@@ -21,6 +21,43 @@ Shared rules and the data model are in `docs/spec/04-shared-rules-and-data.md`. 
 - When the design changes (Claude Design project `Dock Scanner.dc.html`, local copy in `design/`), update the affected spec files in the same change, including those in `context/`:
   - update the source date in `00-overview.md`;
   - keep the question tables (`00-overview.md` for the core files, `context/README.md` for context) in sync with the per-file lists.
+- When a change to the prototype changes behavior, update the spec in the same commit. The procedure is in the next section.
+
+## Changes to the prototype: confirm intent before changing logic
+
+The person working on the prototype is the product owner. The goal is that you and they understand each requested change the same way, so the app and the spec stay correct.
+
+**Sort each request first.**
+- **Presentation only: do it with no questions.** This covers color, spacing, typography, icons, animation, layout, reordering elements on a screen, and removing an element that only displays something.
+- **Changes logic: ask follow-up questions before writing code.** A request changes logic if it changes what the app *does*, for example:
+  - steps, screens or the order of the flow;
+  - what's required, optional, validated or blocked;
+  - states and what triggers them;
+  - what happens on back, cancel, error or offline;
+  - what is stored, and how saved data and the resume draft are handled;
+  - edge cases;
+  - removing an element that starts an action (removing **Skip** removes a path, not just a button).
+- **Not sure?** Ask one short question: should this change behavior, or only how it looks? A wording change is presentation, but update the spec wherever it quotes that text.
+
+**How to ask.**
+- Read the affected spec rules first. Don't ask what the spec already answers: cite the rule instead (for example "R-C.21 says…").
+- Ask only the questions whose answers change what you build. Usually 1 to 4, through `AskUserQuestion`, with your recommended option first. Cover what's still unclear among:
+  - **Intent:** what problem on the dock it solves. The answer often changes the right design.
+  - **Scope:** which screens, steps and flows it applies to, and whether it also applies to skipped batches, resumed items, or the catalog and manual-entry paths.
+  - **Paths:** what happens when it fails, when the user goes back or cancels, and with no network.
+  - **Conflicts:** existing rules or **[decided]** decisions it contradicts. Name them by ID and ask which one wins.
+  - **Data:** what is saved, and what happens to items and drafts already on the device.
+- Ask follow-up rounds until nothing that affects behavior is ambiguous.
+- Then restate the change in one or two sentences and get a yes before building.
+
+**After the answers,** build the change and update the spec in the same commit:
+- Update the affected flow file (`01`–`04`): rules, states, sub-flows, edge cases and the business-rule summary. Add new rules with the next free R-ID; never renumber.
+- Tag the product owner's answers **[decided]**. Add a dated row for each to the Decisions table in `00-overview.md`.
+- Tag gaps you filled on your own **[inferred]** and list them in `04` §9. Mention them in your reply so they can be confirmed.
+- Put anything left unanswered under Open questions, in the file and in the overview table. Don't guess.
+- If the change contradicts the design (`design/`), the spec wins. Note the difference in the rule.
+
+The human-facing version of this workflow is in `README.md`.
 
 ## App (`app/`)
 
