@@ -19,9 +19,7 @@ class SimulatedCameraService implements CameraService {
   final DemoControls demo;
   final AssetBundle? bundle;
 
-  /// The sample barcode photo prints `0 0078742 35182 9`, which fails the
-  /// GS1 check digit; the simulated reader returns the corrected value.
-  static const scriptedUpc = '078742351827';
+  /// The seeded CafeOps tag, for demoing the in-use safeguard.
   static const inUseTag = 'QR-104118';
 
   final _status = ValueNotifier(CameraStatus.idle);
@@ -108,12 +106,17 @@ class SimulatedCameraService implements CameraService {
 
     if (!settled || _codes.isClosed) return;
     if (_mode == CodeMode.product && scene == CameraScene.barcode && !demo.barcodeNotFound) {
-      _codes.add(const DetectedCode(scriptedUpc, 'upc_a'));
+      // The product chosen in the demo controls (default: the sample photo's
+      // product, whose printed check digit is corrected).
+      final printed = demo.printedBarcode;
+      _codes.add(DetectedCode(printed.raw, printed.format));
     } else if (_mode == CodeMode.qr && scene == CameraScene.qrTag) {
       _tagForScene ??= demo.tagInUse
           ? inUseTag
-          // The sample tag photo prints "QR-104"; never the seeded in-use tag.
-          : 'QR-104${(119 + _rand.nextInt(880)).toString().padLeft(3, '0')}';
+          : demo.nextTag.isNotEmpty
+              ? demo.nextTag
+              // The sample tag photo prints "QR-104"; never the seeded in-use tag.
+              : 'QR-104${(119 + _rand.nextInt(880)).toString().padLeft(3, '0')}';
       _codes.add(DetectedCode(_tagForScene!, 'qr_code'));
     }
   }

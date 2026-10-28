@@ -1,3 +1,4 @@
+import 'package:dock_scanner/app/snack.dart';
 import 'package:dock_scanner/domain/models.dart';
 import 'package:dock_scanner/features/capture/manual_barcode_loop.dart';
 import 'package:dock_scanner/features/session/session_controller.dart';
@@ -16,6 +17,19 @@ void main() {
     expect(find.text('Enter the vendor to continue'), findsOneWidget);
     expect(find.text('Enter the PO number to continue'), findsOneWidget);
     expect(app.state.screen, AppScreen.setup);
+  });
+
+  testWidgets('New receiving shows which build runs; the update notice offers Reload', (tester) async {
+    await TestApp.pump(tester);
+    expect(find.text('Build dev'), findsOneWidget);
+
+    var reloaded = false;
+    showAppSnack('A new version is ready', actionLabel: 'Reload', onAction: () => reloaded = true);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text('A new version is ready'), findsOneWidget, reason: 'stays until acted on');
+    await tester.tap(find.text('Reload'));
+    expect(reloaded, isTrue);
   });
 
   testWidgets('Skip opens the camera in a batch without details (R-S.21)', (tester) async {

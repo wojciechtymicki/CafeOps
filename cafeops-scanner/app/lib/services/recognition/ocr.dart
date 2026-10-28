@@ -24,8 +24,8 @@ abstract class OcrService {
   Future<LotDateReading> readLotAndDate(CapturedPhoto photo);
 }
 
-/// Scripted results for the simulated camera: the values printed on the
-/// design's sample photo `2-lot-exp`.
+/// Scripted results for the simulated camera: the lot and best-by set in the
+/// demo controls (default: the values on the design's sample photo).
 class ScriptedOcr implements OcrService {
   ScriptedOcr(this.demo);
   final DemoControls demo;
@@ -37,7 +37,7 @@ class ScriptedOcr implements OcrService {
   Future<LotDateReading> readLotAndDate(CapturedPhoto photo) async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     if (demo.ocrFails) return LotDateReading.empty;
-    return const LotDateReading(lot: 'B8491', bestBy: '10/24/2026', text: 'LOT B8491 BEST BY 10/24/2026');
+    return LotDateReading(lot: demo.lot, bestBy: demo.bestBy, text: 'LOT ${demo.lot} BEST BY ${demo.bestBy}');
   }
 }
 

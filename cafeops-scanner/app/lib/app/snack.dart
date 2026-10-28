@@ -6,7 +6,9 @@ import '../core/theme/color.dart';
 /// after about 4 seconds, with a close button (R-X.10).
 final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
-void showAppSnack(String message, {bool success = false}) {
+/// With [actionLabel], the snackbar stays until the user acts on it or
+/// closes it (the update notice).
+void showAppSnack(String message, {bool success = false, String? actionLabel, VoidCallback? onAction}) {
   final messenger = scaffoldMessengerKey.currentState;
   if (messenger == null) return;
   final context = messenger.context;
@@ -14,7 +16,9 @@ void showAppSnack(String message, {bool success = false}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        duration: const Duration(milliseconds: 3800),
+        duration: actionLabel == null ? const Duration(milliseconds: 3800) : const Duration(days: 1),
+        showCloseIcon: actionLabel != null,
+        action: actionLabel == null ? null : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
         // Above the bottom actions (shutter, Start receiving, …).
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 120),
         content: Row(

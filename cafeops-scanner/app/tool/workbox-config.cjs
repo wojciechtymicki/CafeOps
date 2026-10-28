@@ -20,6 +20,8 @@ module.exports = {
     'flutter_service_worker.js',
     'vercel.json',
     'sw.js',
+    'build.json',
+    'emulator.html',
   ],
   maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
   swDest: 'build/web/sw.js',

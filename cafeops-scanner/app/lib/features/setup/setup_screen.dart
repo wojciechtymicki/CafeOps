@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/build_info.dart';
 import '../../app/providers.dart';
 import '../../core/theme/color.dart';
 import '../../core/theme/motion.dart';
@@ -315,6 +316,17 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                     date: _date,
                     help: deliveryDateHelp(_date, today),
                     onTap: _pickDate,
+                  ),
+                  // Which build the phone runs (set by tool/ship.sh).
+                  Padding(
+                    padding: const EdgeInsets.only(top: 32),
+                    child: Text(
+                      'Build $buildLabel',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
                   ),
                 ],
               ),
