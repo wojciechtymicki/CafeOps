@@ -10,11 +10,13 @@ import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
 import '../quality/quality_analyzer.dart';
+import 'barcode_engine.dart';
 import 'camera_service.dart';
 
 /// The phone's real camera in the browser: getUserMedia for the preview,
-/// canvas sampling for live quality frames, the browser's BarcodeDetector
-/// for barcodes and QR codes, and canvas capture for photos.
+/// canvas sampling for live quality frames, [BarcodeEngine] for barcodes
+/// and QR codes (built-in reader or the zxing fallback), and canvas capture
+/// for photos.
 class WebCameraService implements CameraService {
   WebCameraService() {
     _video = web.document.createElement('video') as web.HTMLVideoElement
@@ -70,8 +72,9 @@ class WebCameraService implements CameraService {
   Timer? _frameTimer;
   Timer? _codeTimer;
   bool _detecting = false;
-  _BarcodeDetector? _productDetector;
-  _BarcodeDetector? _qrDetector;
+  BarcodeEngine? _engine;
+  BarcodeDetectorJS? _productDetector;
+  BarcodeDetectorJS? _qrDetector;
   CodeMode _mode = CodeMode.none;
   bool _torch = false;
   bool _torchSupported = false;
@@ -88,9 +91,6 @@ class WebCameraService implements CameraService {
   @override
   Stream<DetectedCode> get codes => _codes.stream;
 
-  /// Whether the browser has the BarcodeDetector API (Chrome on Android).
-  static bool get barcodeDetectorAvailable => globalContext.has('BarcodeDetector');
-
   @override
   void configure({required CameraScene scene, CodeMode codes = CodeMode.none}) {
     _mode = codes;
@@ -103,6 +103,8 @@ class WebCameraService implements CameraService {
       return;
     }
     _status.value = CameraStatus.starting;
+    // Start loading the barcode reader alongside the camera.
+    BarcodeEngine.load().then((e) => _engine = e).ignore();
     try {
       final constraints = web.MediaStreamConstraints(
         audio: false.toJS,
@@ -161,20 +163,14 @@ class WebCameraService implements CameraService {
     if (f != null && !_frames.isClosed) _frames.add(f);
   }
 
-  _BarcodeDetector? _detectorFor(CodeMode mode) {
-    if (!barcodeDetectorAvailable) return null;
-    switch (mode) {
-      case CodeMode.none:
-        return null;
-      case CodeMode.product:
-        return _productDetector ??= _BarcodeDetector(
-          {'formats': ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf']}.jsify() as JSObject,
-        );
-      case CodeMode.qr:
-        return _qrDetector ??= _BarcodeDetector(
-          {'formats': ['qr_code']}.jsify() as JSObject,
-        );
-    }
+  BarcodeDetectorJS? _detectorFor(CodeMode mode) {
+    final engine = _engine;
+    if (engine == null) return null; // still loading
+    return switch (mode) {
+      CodeMode.none => null,
+      CodeMode.product => _productDetector ??= engine.create(BarcodeEngine.productFormats),
+      CodeMode.qr => _qrDetector ??= engine.create(BarcodeEngine.qrFormats),
+    };
   }
 
   Future<void> _detect() async {
@@ -258,15 +254,4 @@ class WebCameraService implements CameraService {
     _frames.close();
     _codes.close();
   }
-}
-
-@JS('BarcodeDetector')
-extension type _BarcodeDetector._(JSObject _) implements JSObject {
-  external _BarcodeDetector(JSObject options);
-  external JSPromise<JSArray<_DetectedBarcode>> detect(JSObject image);
-}
-
-extension type _DetectedBarcode._(JSObject _) implements JSObject {
-  external String get rawValue;
-  external String get format;
 }

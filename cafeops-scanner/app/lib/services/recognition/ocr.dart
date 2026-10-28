@@ -75,7 +75,20 @@ LotDateReading parseLotAndDate(String raw) {
 
   String? date;
   String? dateSource;
-  final numeric = RegExp(r'\b(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})\b').firstMatch(text);
+  // Prefer a date labelled BEST BY / EXP / USE BY; never take a packing or
+  // production date.
+  RegExpMatch? numeric;
+  var numericScore = -1;
+  for (final m in RegExp(r'\b(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})\b').allMatches(text)) {
+    final lineStart = text.lastIndexOf('\n', m.start) + 1;
+    final label = text.substring(lineStart, m.start);
+    if (RegExp(r'PACK|PKG|PK\b|MFG|PROD|MADE').hasMatch(label)) continue;
+    final score = RegExp(r'BEST|\bBB\b|EXP|USE').hasMatch(label) ? 1 : 0;
+    if (score > numericScore) {
+      numeric = m;
+      numericScore = score;
+    }
+  }
   if (numeric != null) {
     date = _mdy(int.parse(numeric[1]!), int.parse(numeric[2]!), int.parse(numeric[3]!));
     dateSource = numeric[0];

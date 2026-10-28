@@ -14,8 +14,10 @@ String? cameraModeFromUrl() {
 /// the simulated camera so the flow can be demoed without one.
 bool realCameraLikely() {
   if (!WebCameraService.available) return false;
-  final ua = web.window.navigator.userAgent.toLowerCase();
-  return ua.contains('android') || ua.contains('iphone') || ua.contains('ipad');
+  final nav = web.window.navigator;
+  final ua = nav.userAgent.toLowerCase();
+  // iPads report a desktop (Macintosh) user agent; touch points give them away.
+  return ua.contains('android') || ua.contains('iphone') || ua.contains('ipad') || nav.maxTouchPoints > 1;
 }
 
 CameraService? createRealCamera() =>

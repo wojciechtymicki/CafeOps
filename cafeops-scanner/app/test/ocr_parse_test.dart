@@ -28,4 +28,9 @@ void main() {
     expect(r.lot, isNull);
     expect(r.bestBy, isNull);
   });
+  test('prefers the best-by date and skips the packing date', () {
+    final r = parseLotAndDate('LOT B8491\nPKG 10/03/2026 14:22\nBEST BY 10/24/2026');
+    expect(r.bestBy, '10/24/2026');
+    expect(parseLotAndDate('PKG 10/03/2026').bestBy, isNull);
+  });
 }
