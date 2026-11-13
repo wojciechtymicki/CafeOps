@@ -1,0 +1,165 @@
+/* Figma: "Dish Card Icon" (node 1469:102296), size=lg/sm x 14 foods and 3 kinds.
+
+   A tile of the food's ground, and centred on it the kit's "Shape Set 3" frame
+   — 88 on the large tile, 64 on the small — holding the shape and the glyph.
+   Each food takes two tones of one ref palette: the ground, and the shape a
+   step deeper. Most shapes span 74 of the 88; the few the kit draws smaller
+   say so in `--mg-dish-icon-span`, measured in those same 88ths. */
+
+.mg-dish-icon {
+  position: relative;
+  display: block;
+  overflow: clip;
+  background-color: var(--mg-dish-icon-ground);
+
+  --mg-dish-icon-span: 74;
+}
+
+.mg-dish-icon[data-size='lg'] {
+  width: 154px;
+  height: 122px;
+
+  --mg-dish-icon-frame: 88px;
+}
+
+.mg-dish-icon[data-size='sm'] {
+  width: 72px;
+  height: 72px;
+
+  --mg-dish-icon-frame: 64px;
+}
+
+/* The drawing, at the kit's size, scaled as one piece when a caller shows it
+   bigger — so the glyph's stroke and the shape grow together. */
+.mg-dish-icon__art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--mg-dish-icon-frame);
+  height: var(--mg-dish-icon-frame);
+  transform: translate(-50%, -50%) scale(var(--mg-dish-icon-zoom, 1));
+}
+
+.mg-dish-icon__shape,
+.mg-dish-icon__glyph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.mg-dish-icon__shape {
+  --m3e-shape-size: calc(
+    var(--mg-dish-icon-frame) * var(--mg-dish-icon-span) / 88
+  );
+  --m3e-shape-container-color: var(--mg-dish-icon-shape);
+}
+
+.mg-dish-icon__glyph {
+  display: block;
+}
+
+/* Grounds and shapes */
+.mg-dish-icon[data-icon='beef'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-red-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-red-90);
+}
+
+.mg-dish-icon[data-icon='poultry'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-orange-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-orange-90);
+  --mg-dish-icon-span: 70;
+}
+
+.mg-dish-icon[data-icon='pork'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-pink-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-pink-90);
+}
+
+/* The kit's neutral94 is the theme's surface container — the same value, and
+   the only token that carries it. */
+.mg-dish-icon[data-icon='lamb'] {
+  --mg-dish-icon-ground: var(--md-sys-color-surface-container);
+  --mg-dish-icon-shape: var(--md-ref-palette-neutral-90);
+}
+
+.mg-dish-icon[data-icon='fish'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-blue-variant-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-blue-variant-90);
+  --mg-dish-icon-span: 70;
+}
+
+.mg-dish-icon[data-icon='shellfish'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-purple-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-purple-90);
+}
+
+.mg-dish-icon[data-icon='egg'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-yellow-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-yellow-90);
+  --mg-dish-icon-span: 68;
+}
+
+.mg-dish-icon[data-icon='dairy'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-grey-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-grey-90);
+  --mg-dish-icon-span: 72;
+}
+
+.mg-dish-icon[data-icon='dairy'][data-size='sm'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-grey-variant-95);
+}
+
+/* Tertiary98 ground — kit.css supplies the tone the export lacks — so the
+   tertiary-95 square stands out from it, as in 3715:338666. */
+.mg-dish-icon[data-icon='tofu'] {
+  --mg-dish-icon-ground: var(--mg-palette-tertiary-98);
+  --mg-dish-icon-shape: var(--md-ref-palette-tertiary-95);
+}
+
+.mg-dish-icon[data-icon='meat-alternatives'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-secondary-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-secondary-90);
+}
+
+.mg-dish-icon[data-icon='legumes'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-primary-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-primary-90);
+  --mg-dish-icon-span: 72;
+}
+
+.mg-dish-icon[data-icon='mushroom'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-tertiary-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-tertiary-90);
+}
+
+.mg-dish-icon[data-icon='vegetable'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-green-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-green-90);
+}
+
+.mg-dish-icon[data-icon='pasta-grains'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-yellow-98);
+  --mg-dish-icon-shape: var(--md-ref-palette-yellow-95);
+  --mg-dish-icon-span: 72;
+}
+
+/* The three kinds (4949:122372, 4949:186546, 4949:186590). The kit gives the
+   small dessert a bun; it is the large one's circle here, so the two sizes
+   stay one drawing. */
+.mg-dish-icon[data-icon='beverage'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-cyan-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-cyan-90);
+  --mg-dish-icon-span: 72;
+}
+
+.mg-dish-icon[data-icon='dessert'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-tertiary-95);
+  --mg-dish-icon-shape: var(--md-ref-palette-tertiary-90);
+}
+
+.mg-dish-icon[data-icon='fruit'] {
+  --mg-dish-icon-ground: var(--md-ref-palette-orange-90);
+  --mg-dish-icon-shape: var(--md-ref-palette-orange-80);
+  --mg-dish-icon-span: 72;
+}

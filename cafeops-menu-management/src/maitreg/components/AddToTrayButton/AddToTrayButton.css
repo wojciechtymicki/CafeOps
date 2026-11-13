@@ -1,0 +1,84 @@
+/* Figma: "Add to tray btn" (node 224:7744), 4 states.
+   Default is a 48px target around a 32px elevated circle. Once the dish is in
+   the tray it becomes a 32px-tall pill: remove on the left, count, add on the
+   right. At a count of 1 the remove glyph is "delete", above that "remove". */
+
+.mg-add-to-tray {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mg-add-to-tray[data-state='default'] {
+  width: 48px;
+  height: 48px;
+}
+
+.mg-add-to-tray[data-state='added'] {
+  padding: var(--mg-space-100);
+}
+
+.mg-add-to-tray__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background-color: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: inherit;
+  cursor: pointer;
+  overflow: clip;
+}
+
+.mg-add-to-tray[data-state='default'] .mg-add-to-tray__button {
+  width: 32px;
+  border-radius: var(--mg-corner-full);
+  box-shadow: var(--mg-elevation-3);
+}
+
+.mg-add-to-tray__chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  /* Always fully rounded: a circle as the bare count, a pill once the controls
+     are out. The kit never draws this with a corner. */
+  border-radius: var(--mg-corner-full);
+  background-color: var(--md-sys-color-surface-container-lowest);
+  filter: var(--mg-elevation-3-filter);
+}
+
+/* Transparent, so the chip's own rounded ends show through — an opaque button
+   with square-ish corners squares the pill off. */
+.mg-add-to-tray__chip .mg-add-to-tray__button {
+  padding: var(--mg-space-75) var(--mg-space-100);
+  border-radius: var(--mg-corner-full);
+  background-color: transparent;
+}
+
+.mg-add-to-tray__count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  padding-inline: var(--mg-space-100);
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: var(--mg-label-large-weight);
+  font-size: var(--mg-label-large-size);
+  line-height: var(--mg-label-large-line-height);
+  letter-spacing: var(--mg-label-large-tracking);
+}
+
+/* State=Number — the count alone, a circle. Tapping it reopens the controls. */
+.mg-add-to-tray__chip[data-readonly='true'] {
+  width: 32px;
+}
+
+.mg-add-to-tray__chip[data-readonly='true'] .mg-add-to-tray__count {
+  width: 32px;
+  padding-inline: 0;
+  border-radius: var(--mg-corner-full);
+}

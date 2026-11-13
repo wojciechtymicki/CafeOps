@@ -1,0 +1,215 @@
+/* Figma: "Dish Card" (node 1363:73683).
+   Type=Vertical/Horizontal x Allergens=Yes/No x Edit mode=Yes/No.
+   Horizontal is 352x88, vertical is 170x240. */
+
+.mg-dish-card {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  background-color: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--mg-corner-large);
+  /* Figma draws this stroke inside the frame, so an inset shadow keeps the card
+     at its specified 352x88 / 170x240 instead of adding 2px. */
+  box-shadow: inset 0 0 0 1px var(--mg-state-outline-16);
+}
+
+.mg-dish-card__image {
+  position: relative;
+  flex: none;
+  border-radius: var(--mg-corner-small);
+  background-color: var(--md-sys-color-surface-container-low);
+  overflow: clip;
+}
+
+/* Artwork fills the image well whatever width the card is given — the well
+   stretches with the card, and the kit's fixed face sizes must not hold it
+   back or the ground stops short of the card's edge. */
+.mg-dish-card .mg-dish-card__image > .mg-dish-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.mg-dish-card__image > img,
+.mg-dish-card__image > .mg-dish-card__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mg-dish-card__overlay {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: flex;
+  gap: var(--mg-space-50);
+  align-items: center;
+}
+
+.mg-dish-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mg-space-100);
+  align-items: flex-start;
+  white-space: nowrap;
+}
+
+.mg-dish-card__name {
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface);
+  font-weight: var(--mg-title-small-weight);
+  font-size: var(--mg-title-small-size);
+  line-height: var(--mg-title-small-line-height);
+  letter-spacing: var(--mg-title-small-tracking);
+  text-overflow: ellipsis;
+}
+
+.mg-dish-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mg-space-50);
+  align-items: flex-start;
+  width: 100%;
+  font-weight: var(--mg-body-small-weight);
+  font-size: var(--mg-body-small-size);
+  line-height: var(--mg-body-small-line-height);
+  letter-spacing: var(--mg-body-small-tracking);
+}
+
+.mg-dish-card__cafe,
+.mg-dish-card__allergens {
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-dish-card__cafe {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Declared allergens are a warning, not a theme colour — orange40 from the ref
+   palette. With none declared the line is ordinary supporting copy. */
+.mg-dish-card__allergens[data-declared='true'] {
+  color: var(--md-ref-palette-orange-40);
+}
+
+.mg-dish-card__allergens[data-declared='false'] {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Block lets a card fill a stack or panel instead of the kit's fixed width.
+   The min-width is what keeps it there: without it a flex item refuses to go
+   below its content, and the card grew when the stepper opened. */
+.mg-dish-card[data-block][data-type='horizontal'] {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ---- Type=Horizontal ---- */
+
+.mg-dish-card[data-type='horizontal'] {
+  gap: var(--mg-space-150);
+  align-items: center;
+  width: 352px;
+  padding-block: var(--mg-space-100);
+  padding-left: var(--mg-space-100);
+  padding-right: var(--mg-space-150);
+}
+
+.mg-dish-card[data-type='horizontal'] .mg-dish-card__image {
+  width: 72px;
+  height: 72px;
+}
+
+/* The text gives way when the add control opens into its stepper: the card
+   keeps the width it was given, and the name truncates instead. */
+.mg-dish-card[data-type='horizontal'] .mg-dish-card__text {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-block: var(--mg-space-50);
+}
+
+.mg-dish-card[data-type='horizontal'] > .mg-add-to-tray {
+  flex: none;
+}
+
+.mg-dish-card[data-type='horizontal'] .mg-dish-card__name {
+  height: 20px;
+}
+
+/* ---- Type=Vertical ---- */
+
+.mg-dish-card[data-type='vertical'] {
+  flex-direction: column;
+  gap: var(--mg-space-100);
+  align-items: flex-start;
+  width: 170px;
+  height: 240px;
+  padding: var(--mg-space-100);
+  overflow: clip;
+}
+
+.mg-dish-card[data-type='vertical'] .mg-dish-card__image {
+  width: 100%;
+  height: 122px;
+}
+
+.mg-dish-card[data-type='vertical'] .mg-dish-card__text {
+  width: 100%;
+  padding-top: var(--mg-space-50);
+  padding-bottom: var(--mg-space-75);
+  padding-inline: var(--mg-space-50);
+}
+
+/* Two lines of dish name in the vertical card. */
+.mg-dish-card[data-type='vertical'] .mg-dish-card__name {
+  height: 40px;
+  white-space: normal;
+}
+
+.mg-dish-card[data-type='vertical'] .mg-dish-card__action {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+/* Disabled: the card still reads, but nothing on it can be pressed. */
+.mg-dish-card[data-disabled] {
+  opacity: 0.5;
+}
+
+.mg-dish-card[data-disabled] .mg-add-to-tray {
+  pointer-events: none;
+}
+
+/* The card opens the dish. Over the card, under the tray control — see the
+   note in DishCard.tsx for why this is a layer and not a wrapper. */
+.mg-dish-card__open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mg-dish-card__open:focus-visible {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: -3px;
+}
+
+/* The horizontal card's control is a flex sibling, so it needs a position to
+   take a z-index at all. The vertical one is already placed absolutely. */
+.mg-dish-card > .mg-add-to-tray {
+  position: relative;
+  z-index: 2;
+}
+
+.mg-dish-card__action {
+  z-index: 2;
+}

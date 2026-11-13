@@ -1,0 +1,36 @@
+/* Figma: "Food profile badge" (node 1651:63325), 2 variants. */
+
+.mg-food-profile-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background-color: var(--md-sys-color-secondary-container);
+  border: 1px solid var(--mg-state-outline-variant-16);
+  border-radius: var(--mg-corner-extra-small);
+  color: var(--md-sys-color-on-surface);
+}
+
+.mg-food-profile-badge[data-type='icon'] {
+  width: 24px;
+  height: 24px;
+}
+
+.mg-food-profile-badge[data-type='icon-and-text'] {
+  gap: var(--mg-space-50);
+  height: 24px;
+  padding-left: var(--mg-space-75);
+  padding-right: var(--mg-space-100);
+  font-weight: var(--mg-label-small-weight);
+  font-size: var(--mg-label-small-size);
+  line-height: var(--mg-label-small-line-height);
+  letter-spacing: var(--mg-label-small-tracking);
+  white-space: nowrap;
+}
+
+.mg-food-profile-badge__icon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

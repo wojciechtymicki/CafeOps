@@ -1,0 +1,219 @@
+/* Synced from MaitreG components/kit.css; scoped to .maitreg. Do not edit. */
+/* GM3 kit values the current Figma export does not carry.
+ *
+ * tokens/figma-light.json holds colour (45 roles) and ref palettes (221) only.
+ * It carries no `md-sys-measurement--space*`, no `md-sys-shape--corner-*`, and
+ * only 2 of the 15 type roles. The values below were read out of
+ * `get_design_context` on the components themselves, which reports the kit
+ * variable together with its resolved value.
+ *
+ * These are a stopgap, not a second source of truth. Re-extract from a frame
+ * that exercises spacing, shape and the full type ramp, teach transform.mjs to
+ * emit them, and delete this file. See docs/patterns/tokens.md.
+ */
+
+.maitreg {
+  /* --md-sys-measurement--space* */
+  --mg-space-25: 2px;
+  --mg-space-50: 4px;
+  --mg-space-75: 6px;
+  --mg-space-100: 8px;
+  --mg-space-125: 10px;
+  --mg-space-150: 12px;
+  --mg-space-175: 14px;
+  --mg-space-200: 16px;
+  --mg-space-250: 20px;
+  --mg-space-300: 24px;
+  --mg-space-400: 32px;
+
+  /* The Android status bar is drawn once, over every screen. Anything that
+     slides under it reserves this much room rather than drawing its own. */
+  --mg-status-bar-height: 52px;
+  --mg-space-600: 48px;
+
+  /* --md-sys-shape--corner-value-* */
+  --mg-corner-extra-small: 4px;
+  --mg-corner-small: 8px;
+  --mg-corner-medium: 12px;
+  --mg-corner-large: 16px;
+  --mg-corner-large-increased: 20px;
+  --mg-corner-extra-large: 28px;
+  --mg-corner-extra-large-increased: 32px;
+  --mg-corner-full: 100px;
+
+  /* --state-layers/outline-colors/outline-variant-* */
+  --mg-state-on-surface-16: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface) 16%,
+    transparent
+  );
+  --mg-state-on-surface-variant-16: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface-variant) 16%,
+    transparent
+  );
+  --mg-state-on-surface-38: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface) 38%,
+    transparent
+  );
+  --mg-state-secondary-container-16: color-mix(
+    in srgb,
+    var(--md-sys-color-secondary-container) 16%,
+    transparent
+  );
+  --mg-state-outline-8: color-mix(
+    in srgb,
+    var(--md-sys-color-outline) 8%,
+    transparent
+  );
+  --mg-state-outline-16: color-mix(
+    in srgb,
+    var(--md-sys-color-outline) 16%,
+    transparent
+  );
+  --mg-state-on-surface-variant-8: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface-variant) 8%,
+    transparent
+  );
+  --mg-state-outline-variant-10: color-mix(
+    in srgb,
+    var(--md-sys-color-outline-variant) 10%,
+    transparent
+  );
+  --mg-state-outline-variant-16: color-mix(
+    in srgb,
+    var(--md-sys-color-outline-variant) 16%,
+    transparent
+  );
+
+  /* The kit's translucent-white "glass" fill, used over imagery. */
+  --mg-glass-surface: rgb(255 255 255 / 80%);
+  --mg-glass-outline: #fff;
+  --mg-glass-blur: 5px;
+
+  /* GM3 Static/Label/* — these disagree with the M3E defaults our typescale
+     tokens currently fall back to, so components use them directly. */
+  --mg-label-large-size: 14px;
+  --mg-label-large-line-height: 20px;
+  --mg-label-large-tracking: 0px;
+  --mg-label-large-weight: 500;
+  /* label/large-emphasized is the same metrics at weight 700. */
+  --mg-label-large-emphasized-weight: 700;
+
+  --mg-label-medium-size: 12px;
+  --mg-label-medium-line-height: 16px;
+  --mg-label-medium-tracking: 0.1px;
+  --mg-label-medium-weight: 500;
+
+  --mg-label-small-size: 11px;
+  --mg-label-small-line-height: 16px;
+  --mg-label-small-tracking: 0.1px;
+  --mg-label-small-weight: 500;
+
+  /* GM3 Static/Title/* and Static/Body/*. Note title-large is Google Sans,
+     not Google Sans Text — the kit switches family at that size. */
+  --mg-title-large-font: 'Google Sans', var(--mg-font-sans);
+  --mg-title-large-size: 22px;
+  --mg-title-large-line-height: 28px;
+  --mg-title-large-tracking: 0px;
+  --mg-title-large-weight: 400;
+
+  --mg-title-medium-size: 16px;
+  --mg-title-medium-line-height: 24px;
+  --mg-title-medium-tracking: 0px;
+  --mg-title-medium-weight: 500;
+
+  --mg-body-medium-size: 14px;
+  --mg-body-medium-line-height: 20px;
+  --mg-body-medium-tracking: 0px;
+  --mg-body-medium-weight: 400;
+
+  --mg-title-small-size: 14px;
+  --mg-title-small-line-height: 20px;
+  --mg-title-small-tracking: 0px;
+  --mg-title-small-weight: 500;
+
+  --mg-body-small-size: 12px;
+  --mg-body-small-line-height: 16px;
+  --mg-body-small-tracking: 0.1px;
+  --mg-body-small-weight: 400;
+
+  --mg-body-large-size: 16px;
+  --mg-body-large-line-height: 24px;
+  --mg-body-large-tracking: 0px;
+  --mg-body-large-weight: 400;
+  /* body/large-emphasized is the same metrics at weight 500. */
+  --mg-body-large-emphasized-weight: 500;
+
+  /* GM3 Variable/Display Medium. The kit sets this in Google Sans Flex, which
+     we cannot self-host; Google Sans Display is the nearest licensed face. */
+  /* GM3 Variable/Headline Large. The food-profile archetype name. */
+  --mg-headline-large-size: 32px;
+  --mg-headline-large-line-height: 40px;
+  --mg-headline-large-tracking: 0px;
+  --mg-headline-large-emphasized-weight: 500;
+
+  /* GM3 Variable/Headline Small. Sheet titles. */
+  --mg-headline-small-size: 24px;
+  --mg-headline-small-line-height: 32px;
+  --mg-headline-small-tracking: 0px;
+  --mg-headline-small-emphasized-weight: 500;
+
+  /* GM3 Variable/Headline Medium. Also Google Sans Flex in the kit. */
+  --mg-headline-medium-font: 'Google Sans Display', var(--mg-font-sans);
+  --mg-headline-medium-size: 28px;
+  --mg-headline-medium-line-height: 36px;
+  --mg-headline-medium-tracking: 0px;
+  --mg-headline-medium-emphasized-weight: 500;
+
+  --mg-display-medium-font: 'Google Sans Display', var(--mg-font-sans);
+  --mg-display-medium-size: 45px;
+  --mg-display-medium-line-height: 52px;
+  --mg-display-medium-tracking: 0px;
+  --mg-display-medium-emphasized-weight: 500;
+
+  /* --md-ref-palette-secondary98. The export stops at 95 and 99, so this tone
+     is missing from the generated palette. */
+  --mg-palette-secondary-98: #f0ffd8;
+  /* --md-ref-palette-tertiary98, missing for the same reason — the Tofu & Soy
+     dish icon's ground (3715:338666). */
+  --mg-palette-tertiary-98: #fff8f2;
+
+  /* --state-layers/surface-colors/surface-tint-8%. The kit's tint is the
+     primary role, so the mix is taken from it. */
+  --mg-state-surface-tint-8: color-mix(
+    in srgb,
+    var(--md-sys-color-primary) 8%,
+    transparent
+  );
+
+  /* --state-layers/secondary-colors/secondary-8% */
+  /* --state-layers/primary-colors/on-primary-16% */
+  --mg-state-on-primary-16: color-mix(
+    in srgb,
+    var(--md-sys-color-on-primary) 16%,
+    transparent
+  );
+  --mg-state-secondary-8: color-mix(
+    in srgb,
+    var(--md-sys-color-secondary) 8%,
+    transparent
+  );
+
+  /* "Tob Bar shadow" (sic, the kit's spelling) */
+  --mg-elevation-top-bar:
+    0 0 2px 0 rgb(0 0 0 / 10%), 0 2px 4px 1px rgb(0 0 0 / 5%);
+
+  /* Elevation Light/3 */
+  --mg-elevation-3:
+    0 1px 3px 0 rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);
+  /* The same ramp as a filter, which the kit uses on the pill-shaped states. */
+  --mg-elevation-3-filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 30%))
+    drop-shadow(0 4px 4px rgb(0 0 0 / 15%));
+
+  /* Elevation Light/4 */
+  --mg-elevation-4:
+    0 2px 3px 0 rgb(0 0 0 / 30%), 0 6px 10px 4px rgb(0 0 0 / 15%);
+}

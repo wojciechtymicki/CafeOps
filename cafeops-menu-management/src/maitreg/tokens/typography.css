@@ -1,0 +1,16 @@
+/* Synced from MaitreG tokens/typography.css; scoped to .maitreg. Do not edit. */
+/* GENERATED FROM FIGMA — DO NOT EDIT BY HAND.
+ * Source: Maitre-G GM3 Android Design Kit
+ * Regenerate: npm run tokens
+ *
+ * M3E exposes no font-family token — its typescale is font-size, font-weight,
+ * line-height and tracking only, and components inherit the family. The family
+ * (Google Sans Text) is set on `html` in src/index.css, not here.
+ *
+ * Only roles where GM3 disagrees with M3E's own defaults are emitted.
+ */
+
+.maitreg {
+  --md-sys-typescale-label-small-tracking: 0.00625rem; /* M3E default: 0.03125rem */
+  --md-sys-typescale-title-medium-tracking: 0; /* M3E default: 0.009375rem */
+}

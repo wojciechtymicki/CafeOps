@@ -1,0 +1,1031 @@
+/* Recipe page. Desktop only; the page is at most 1280px wide.
+ * Every value is a design token (tokens.css / cafeops.css). */
+
+/* ---------- shell ---------- */
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  min-width: 1100px;
+  background: var(--md-sys-color-surface-container);
+}
+
+.recipe-page {
+  flex: 1;
+  min-width: 0;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.recipe-body {
+  padding: var(--md-sys-measurement-space300);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.muted {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------- settings side sheet ---------- */
+
+.settings {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  flex: 0 0 320px;
+  height: 100vh;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--md-sys-measurement-space200);
+  padding: var(--md-sys-measurement-space200) var(--md-sys-measurement-space300) var(--md-sys-measurement-space300);
+  background: var(--md-sys-color-surface-container-low);
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.settings.collapsed {
+  flex-basis: 64px;
+  padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space100);
+  justify-items: center;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-head h2,
+.settings-group h3 {
+  margin: 0;
+}
+
+.settings-group {
+  display: grid;
+  gap: var(--md-sys-measurement-space150);
+}
+
+.settings-group p {
+  margin: 0;
+}
+
+.settings md-outlined-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.setting-switch {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: var(--md-sys-measurement-space200);
+  cursor: pointer;
+}
+
+.setting-switch > span {
+  display: grid;
+  gap: var(--md-sys-measurement-space25);
+}
+
+/* CafeOps switch uses the CafeOps colour, as in the designs */
+.cafeops-switch {
+  --md-switch-selected-track-color: var(--cafeops-added);
+  --md-switch-selected-hover-track-color: var(--cafeops-added);
+  --md-switch-selected-focus-track-color: var(--cafeops-added);
+  --md-switch-selected-pressed-track-color: var(--cafeops-added);
+  --md-switch-selected-icon-color: var(--cafeops-added);
+  --md-switch-selected-hover-icon-color: var(--cafeops-added);
+  --md-switch-selected-focus-icon-color: var(--cafeops-added);
+  --md-switch-selected-pressed-icon-color: var(--cafeops-added);
+}
+
+/* ---------- header ---------- */
+
+.recipe-header {
+  background: var(--md-sys-color-surface);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  padding: var(--md-sys-measurement-space300) var(--md-sys-measurement-space300) 0;
+}
+
+
+.header-back {
+  align-self: start;
+  --md-filled-tonal-icon-button-container-width: 48px;
+  --md-filled-tonal-icon-button-container-height: 48px;
+  --md-filled-tonal-icon-button-container-color: var(--md-sys-color-secondary-container);
+  --md-filled-tonal-icon-button-icon-color: var(--md-sys-color-on-secondary-container);
+}
+
+
+
+.header-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--md-sys-measurement-space200);
+  row-gap: var(--md-sys-measurement-space150);
+  align-items: start;
+}
+
+.header-back {
+  grid-row: 1 / span 2;
+}
+
+/* The title takes the full width of the header */
+.title-field {
+  width: calc(100% + 14px);
+  margin-top: 5px;
+}
+
+.header-meta {
+  grid-column: 2 / 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-measurement-space300);
+}
+
+.header-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+}
+
+
+
+.header-icons {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+}
+
+.source {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.source-link {
+  color: var(--md-sys-color-primary);
+  font-weight: var(--md-ref-typeface-weight-medium);
+}
+
+.autosave {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+  color: var(--md-sys-color-on-surface-variant);
+  margin-right: var(--md-sys-measurement-space100);
+  --md-icon-size: 18px;
+}
+
+.header-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--md-sys-measurement-space300);
+  margin-top: var(--md-sys-measurement-space400);
+  padding-left: 64px;
+}
+
+.header-bottom md-tabs {
+  --md-primary-tab-container-color: transparent;
+  --md-divider-thickness: 0;
+  width: auto;
+}
+
+.header-bottom md-primary-tab {
+  flex: 0 0 auto;
+  padding-inline: var(--md-sys-measurement-space200);
+}
+
+.highlight-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space150);
+  padding-bottom: var(--md-sys-measurement-space100);
+  color: var(--md-sys-color-outline);
+  cursor: pointer;
+  --md-icon-size: 16px;
+}
+
+/* ---------- columns and cards ---------- */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 392px;
+  gap: var(--md-sys-measurement-space200);
+  align-items: start;
+}
+
+.col-main,
+.col-side {
+  display: grid;
+  gap: var(--md-sys-measurement-space50);
+}
+
+.card {
+  background: var(--md-sys-color-surface);
+  border-radius: var(--md-sys-shape-corner-large-increased);
+  padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space200) var(--md-sys-measurement-space200);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space150);
+  min-height: 40px;
+}
+
+.card-head h2 {
+  margin: 0;
+  flex: 1;
+}
+
+.card-head .collapse {
+  --md-filled-tonal-icon-button-container-width: 40px;
+  --md-filled-tonal-icon-button-container-height: 40px;
+  --md-filled-tonal-icon-button-icon-size: 20px;
+  --md-filled-tonal-icon-button-container-color: var(--md-sys-color-secondary-container);
+  --md-filled-tonal-icon-button-icon-color: var(--md-sys-color-on-secondary-container);
+  --md-filled-tonal-icon-button-container-shape: var(--md-sys-shape-corner-medium);
+}
+
+.card-head .collapse md-icon {
+  transition: transform 150ms ease;
+}
+
+.card.collapsed .collapse md-icon {
+  transform: rotate(-90deg);
+}
+
+.card-body {
+  display: grid;
+  gap: var(--md-sys-measurement-space150);
+  margin-top: var(--md-sys-measurement-space150);
+}
+
+
+.card-action {
+  margin-left: auto;
+}
+
+/* ---------- segmented lists and rows ---------- */
+
+.seg-list {
+  display: grid;
+  gap: var(--md-sys-measurement-space50);
+}
+
+.seg-row {
+  background: var(--md-sys-color-surface-container-low);
+  padding: var(--md-sys-measurement-space100) var(--md-sys-measurement-space200);
+  border-radius: var(--md-sys-shape-corner-small);
+  min-height: 44px;
+}
+
+
+
+.field-row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--md-sys-measurement-space250);
+}
+
+.col-side .field-row {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+}
+
+.col-side .field-row {
+  padding: var(--md-sys-measurement-space150);
+}
+
+.col-side .row-label {
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+  letter-spacing: var(--md-sys-typescale-body-small-tracking);
+}
+
+.col-side .field-row .row-value {
+  justify-self: end;
+  text-align: right;
+}
+
+.row-label {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.row-value {
+  min-width: 0;
+}
+
+.highlight-on .cafeops-row {
+  background: var(--cafeops-added-row);
+}
+
+.cafeops-marker {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space75);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--cafeops-marker-container);
+  color: var(--cafeops-on-marker);
+  white-space: nowrap;
+  --md-icon-size: 12px;
+}
+
+.highlight-on .cafeops-marker {
+  display: inline-flex;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  --md-icon-size: 16px;
+}
+
+.text-link,
+.sub-link {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--md-sys-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.sub-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+  text-align: left;
+  --md-icon-size: 16px;
+}
+
+.inline-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--md-sys-measurement-space50);
+}
+
+/* ---------- inline input (Figma "Inline input", 370:3224) ----------
+ * Rest: plain text (4px 5px padding, no border).
+ * Hover: 1px outline border. Selected: 2px primary border on white.
+ * Box size never changes between states, so text doesn't move. */
+
+/* :where() keeps specificity at zero so a typescale class on the field wins */
+:where(.inl) {
+  font: inherit;
+}
+
+.inl {
+  color: var(--md-sys-color-on-surface);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  margin: -4px -5px;
+  padding: 3px 4px;
+  max-width: calc(100% + 10px);
+  min-width: 2ch;
+  field-sizing: content;
+  outline: none;
+  resize: none;
+  transition: border-color 100ms, background-color 100ms;
+}
+
+textarea.inl {
+  width: calc(100% + 10px);
+  display: block;
+}
+
+.inl::placeholder {
+  color: var(--md-sys-color-outline);
+  opacity: 1;
+}
+
+.inl:hover {
+  border-color: var(--md-sys-color-outline);
+}
+
+.inl:focus,
+.inl[aria-expanded='true'] {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+.inl[aria-invalid='true'] {
+  border-color: var(--md-sys-color-error);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-error);
+}
+
+/* Inline input that is also a link (sub-recipe names) */
+.inl.inl-link {
+  color: var(--md-sys-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.inl.inl-link:focus {
+  text-decoration: none;
+}
+
+.sub-name {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--md-sys-measurement-space50);
+}
+
+.sub-name .inl {
+  flex: 1;
+  min-width: 0;
+}
+
+.sub-open {
+  flex: 0 0 auto;
+  margin: -6px -8px -6px 0;
+  --md-icon-button-icon-size: 18px;
+  --md-icon-button-icon-color: var(--md-sys-color-primary);
+  --md-icon-button-hover-icon-color: var(--md-sys-color-primary);
+  --md-icon-button-state-layer-height: 32px;
+  --md-icon-button-state-layer-width: 32px;
+}
+
+.inl-end {
+  text-align: right;
+}
+
+/* Inline dropdown: an inline input with arrow_drop_down (units, utensil) */
+.inl-dd {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+  cursor: pointer;
+  text-align: left;
+}
+
+.inl-caret {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--md-sys-color-on-surface-variant);
+  --md-icon-size: 20px;
+}
+
+.placeholder {
+  color: var(--md-sys-color-outline);
+}
+
+.menu-select {
+  display: inline-flex;
+  position: relative;
+}
+
+.menu-check-space {
+  width: 24px;
+}
+
+/* Delete confirmation */
+.delete-dialog {
+  max-width: 400px;
+  --md-dialog-container-color: var(--md-sys-color-surface-container-high);
+  --md-icon-size: 24px;
+}
+
+.delete-dialog [slot='icon'] {
+  color: var(--md-sys-color-error);
+}
+
+.delete-dialog .danger {
+  --md-filled-button-container-color: var(--md-sys-color-error);
+  --md-filled-button-label-text-color: var(--md-sys-color-on-error);
+  --md-filled-button-hover-label-text-color: var(--md-sys-color-on-error);
+  --md-filled-button-focus-label-text-color: var(--md-sys-color-on-error);
+  --md-filled-button-pressed-label-text-color: var(--md-sys-color-on-error);
+}
+
+/* ⋮ menu on the recipe header (Figma 298:3829) */
+.more-menu {
+  --md-menu-container-color: var(--md-sys-color-surface-container-low);
+  --md-menu-container-shape: var(--md-sys-shape-corner-large);
+  --md-menu-container-elevation: 3;
+  --md-menu-top-space: 2px;
+  --md-menu-bottom-space: 2px;
+  min-width: 208px;
+}
+
+.more-menu md-menu-item {
+  --md-menu-item-container-color: var(--md-sys-color-surface-container-low);
+  --md-menu-item-one-line-container-height: 48px;
+  --md-menu-item-leading-space: var(--md-sys-measurement-space150);
+  --md-menu-item-trailing-space: var(--md-sys-measurement-space150);
+  --md-menu-item-label-text-font: var(--md-ref-typeface-plain);
+  --md-menu-item-label-text-size: var(--md-sys-typescale-label-large-size);
+  --md-menu-item-label-text-line-height: var(--md-sys-typescale-label-large-line-height);
+  --md-menu-item-label-text-weight: var(--md-sys-typescale-label-large-weight);
+  --md-menu-item-label-text-color: var(--md-sys-color-on-surface);
+  --md-menu-item-leading-icon-color: var(--md-sys-color-on-surface-variant);
+  --md-icon-size: 20px;
+  margin-inline: var(--md-sys-measurement-space50);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.more-menu md-menu-item:first-of-type {
+  border-radius: var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small);
+}
+
+.more-menu md-menu-item:last-of-type {
+  border-radius: var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium);
+}
+
+md-menu {
+  --md-menu-container-shape: var(--md-sys-shape-corner-extra-small);
+  max-height: 360px;
+}
+
+/* ---------- tags (Figma "Tags inline", 372:3395) ----------
+ * 8px corners, 4px/4px/8px padding, body-medium, 20px trailing icon.
+ * Each tone has a rest and a hover (darker) container. */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space25);
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space100);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  white-space: nowrap;
+  transition: background-color 100ms;
+}
+
+.tag-static {
+  padding-right: var(--md-sys-measurement-space100);
+}
+
+.tag-interactive:hover,
+.tag-interactive:focus-within,
+.tag-dd[aria-expanded='true'] {
+  background: var(--tag-bg-hover);
+}
+
+.tag-neutral {
+  --tag-bg: var(--md-sys-color-surface-container-high);
+  --tag-bg-hover: var(--md-sys-color-surface-container-highest);
+  --tag-fg: var(--md-sys-color-on-surface);
+  --tag-icon: var(--md-sys-color-on-surface);
+}
+
+.tag-allergen {
+  --tag-bg: var(--cafeops-allergen-container);
+  --tag-bg-hover: var(--cafeops-allergen-container-hover);
+  --tag-fg: var(--cafeops-on-allergen-container);
+  --tag-icon: var(--cafeops-allergen-icon);
+}
+
+.tag-cafeops {
+  --tag-bg: var(--cafeops-added-container);
+  --tag-bg-hover: var(--cafeops-added-container-hover);
+  --tag-fg: var(--cafeops-on-added-container);
+  --tag-icon: var(--cafeops-on-added-container);
+}
+
+.tag-error {
+  --tag-bg: var(--cafeops-tag-error);
+  --tag-bg-hover: var(--cafeops-tag-error-hover);
+  --tag-fg: var(--md-sys-color-surface);
+  --tag-icon: var(--md-sys-color-surface);
+}
+
+.tag-icon {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: none;
+  color: var(--tag-icon);
+  cursor: pointer;
+  --md-icon-size: 20px;
+}
+
+.tag-remove:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 0;
+}
+
+/* Dropdown tag is itself a <button>; :where() lets the typescale class win */
+:where(.tag-dd) {
+  font: inherit;
+}
+
+.tag-dd {
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Tag you can type into */
+.tag-input input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 0;
+  field-sizing: content;
+  min-width: 2ch;
+}
+
+.tag-input:not(:has(.tag-remove)) {
+  padding-right: var(--md-sys-measurement-space100);
+}
+
+.tag-input input::placeholder {
+  color: var(--md-sys-color-outline);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+}
+
+md-assist-chip {
+  --md-assist-chip-container-height: 28px;
+  --md-assist-chip-container-shape: var(--md-sys-shape-corner-small);
+  --md-assist-chip-label-text-font: var(--md-ref-typeface-plain);
+  --md-assist-chip-label-text-size: var(--md-sys-typescale-body-medium-size);
+  --md-assist-chip-label-text-weight: var(--md-sys-typescale-body-medium-weight);
+}
+
+/* ---------- ingredients table ---------- */
+
+.ing-table {
+  display: grid;
+}
+
+.ing-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.5fr) 40px;
+  gap: var(--md-sys-measurement-space200);
+  align-items: center;
+  min-height: 44px;
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space200);
+}
+
+.ing-row:nth-child(even) {
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.ing-head {
+  min-height: 48px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium) 0 0;
+  padding-inline: var(--md-sys-measurement-space100);
+}
+
+.ing-heading {
+  grid-template-columns: 1fr;
+}
+
+.amount-cell {
+  display: flex;
+  align-items: baseline;
+  gap: var(--md-sys-measurement-space100);
+}
+
+.amount-cell .inl {
+  min-width: 3ch;
+}
+
+.ing-row [role='cell'] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ing-row textarea.inl {
+  width: calc(100% + 14px);
+}
+
+.conv {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  opacity: 0;
+  transition: opacity 100ms;
+}
+
+.ing-row:hover .row-actions,
+.ing-row:focus-within .row-actions,
+.step:hover .row-actions,
+.step:focus-within .row-actions {
+  opacity: 1;
+}
+
+.add-btn {
+  justify-self: start;
+}
+
+/* ---------- procedure ---------- */
+
+.prepare .sub-link {
+  display: inline;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--md-sys-measurement-space150);
+  padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space200);
+}
+
+.step-heading {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.step {
+  position: relative;
+}
+
+/* Drag handle: in the row's left gutter, before the number, on hover/focus */
+.drag-handle {
+  position: absolute;
+  left: 0;
+  top: var(--md-sys-measurement-space150);
+  width: var(--md-sys-measurement-space200);
+  height: 20px;
+  display: grid;
+  place-items: center;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: grab;
+  opacity: 0;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  --md-icon-size: 16px;
+}
+
+.step:hover .drag-handle,
+.drag-handle:focus-visible,
+.step.dragging .drag-handle {
+  opacity: 1;
+}
+
+.step.dragging {
+  opacity: 0.5;
+}
+
+.step.drop-target {
+  box-shadow: inset 0 2px 0 var(--md-sys-color-primary);
+}
+
+.step-num {
+  color: var(--md-sys-color-on-surface);
+}
+
+.step-field {
+  margin-top: 0;
+}
+
+.step .row-actions {
+  margin: -4px -8px -4px 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--md-sys-measurement-space50);
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  gap: var(--md-sys-measurement-space50);
+  padding: var(--md-sys-measurement-space150);
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.tile-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.tile-value .inl,
+.tile-value .inl-dd {
+  font-weight: var(--md-sys-typescale-emphasized-body-medium-weight);
+}
+
+.tile-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--md-sys-measurement-space50);
+  color: var(--md-sys-color-on-surface);
+}
+
+/* ---------- notes ---------- */
+
+.notes {
+  display: grid;
+  gap: var(--md-sys-measurement-space50);
+}
+
+.note {
+  display: grid;
+  gap: var(--md-sys-measurement-space150);
+  padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space200);
+  background: var(--cafeops-note);
+  color: var(--cafeops-on-note);
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.note h3 {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.note-field {
+  color: var(--cafeops-on-note);
+}
+
+/* ---------- images ---------- */
+
+.img-replace {
+  position: relative;
+  border-radius: var(--md-sys-shape-corner-small);
+  overflow: hidden;
+  outline: 2px dashed transparent;
+  outline-offset: -2px;
+}
+
+.img-replace.drop {
+  outline-color: var(--md-sys-color-primary);
+}
+
+.img-hit {
+  appearance: none;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.img-hit img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: filter 150ms;
+}
+
+.img-change {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms;
+}
+
+.img-replace:hover .img-hit img,
+.img-replace:focus-within .img-hit img {
+  filter: brightness(0.68);
+}
+
+.img-replace:hover .img-change,
+.img-replace:focus-within .img-change {
+  opacity: 1;
+}
+
+.img-empty {
+  display: grid;
+  place-items: center;
+  gap: var(--md-sys-measurement-space100);
+  aspect-ratio: 4 / 3;
+  padding: var(--md-sys-measurement-space300);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+  --md-icon-size: 40px;
+}
+
+/* ---------- diner thumbnail and dish cards (MaitreG components) ---------- */
+
+/* The MaitreG icon tile, scaled up to fill the card as the dish sheet's hero does */
+.thumb-hero {
+  border-radius: var(--md-sys-shape-corner-small);
+  overflow: hidden;
+}
+
+.thumb-hero .mg-dish-icon {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 154 / 122;
+  --mg-dish-icon-zoom: 2.2;
+}
+
+.thumb-empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 154 / 122;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.thumb-row {
+  margin-top: var(--md-sys-measurement-space150);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.col-side .thumb-row .row-value {
+  justify-self: start;
+  text-align: left;
+}
+
+.dish-previews {
+  display: grid;
+  gap: var(--md-sys-measurement-space200);
+  /* MaitreG's cards sit on its app background */
+  padding: var(--md-sys-measurement-space200);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container);
+}
+
+.dish-preview {
+  display: grid;
+  gap: var(--md-sys-measurement-space100);
+  margin: 0;
+}
+
+/* ---------- snackbar ---------- */
+
+.snackbar {
+  position: fixed;
+  left: 50%;
+  bottom: var(--md-sys-measurement-space300);
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  min-width: 344px;
+  max-width: 600px;
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space100) var(--md-sys-measurement-space50) var(--md-sys-measurement-space200);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  box-shadow: var(--cafeops-elevation-3);
+}
+
+.snackbar > span {
+  flex: 1;
+}
+
+.snackbar-action {
+  --md-text-button-label-text-color: var(--md-sys-color-inverse-primary);
+  --md-text-button-hover-label-text-color: var(--md-sys-color-inverse-primary);
+  --md-text-button-focus-label-text-color: var(--md-sys-color-inverse-primary);
+  --md-text-button-pressed-label-text-color: var(--md-sys-color-inverse-primary);
+}
+
+.snackbar-close {
+  --md-icon-button-icon-color: var(--md-sys-color-inverse-on-surface);
+  --md-icon-button-hover-icon-color: var(--md-sys-color-inverse-on-surface);
+}

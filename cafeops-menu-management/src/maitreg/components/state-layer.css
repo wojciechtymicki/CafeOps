@@ -1,0 +1,58 @@
+/* M3 state layers.
+ *
+ * Every interactive surface gets a translucent overlay of its own foreground
+ * colour on hover / focus / press. Opacities come from M3E's own tokens so our
+ * components and M3E's stay in lockstep (8% / 10% / 10%), and the transition
+ * uses the expressive motion token rather than a hardcoded duration.
+ *
+ * Usage: put `mg-interactive` on the element that receives the state, and give
+ * it a `border-radius` — the layer inherits it.
+ */
+
+.mg-interactive {
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mg-interactive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background-color: currentcolor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--md-sys-motion-spring-fast-effects, 150ms ease);
+}
+
+@media (hover: hover) {
+  .mg-interactive:hover:not(:disabled)::after {
+    opacity: var(--md-sys-state-hover-state-layer-opacity, 8%);
+  }
+}
+
+.mg-interactive:focus-visible::after {
+  opacity: var(--md-sys-state-focus-state-layer-opacity, 10%);
+}
+
+/* Pressed wins over hover, and works for touch where hover never fires. */
+.mg-interactive:active:not(:disabled)::after {
+  opacity: var(--md-sys-state-pressed-state-layer-opacity, 10%);
+}
+
+.mg-interactive:focus-visible {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.mg-interactive:disabled {
+  cursor: default;
+}
+
+/* Content must sit above the layer. */
+.mg-interactive > * {
+  position: relative;
+  z-index: 2;
+}

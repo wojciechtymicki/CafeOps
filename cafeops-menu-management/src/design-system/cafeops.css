@@ -1,0 +1,80 @@
+/* CafeOps semantic tokens: product roles built on the kit's palettes.
+ * Hand-written; values come only from generated tokens (tokens.css). */
+
+:root {
+  /* Content added by CafeOps (enrichment): the kit's purple static palette,
+   * as in the recipe-page designs. */
+  --cafeops-added: var(--md-ref-palette-purple50); /* switch track */
+  --cafeops-added-container: var(--md-ref-palette-purple80); /* chips */
+  --cafeops-on-added-container: var(--md-ref-palette-purple10);
+  --cafeops-added-row: var(--md-ref-palette-purple98); /* row tint */
+  --cafeops-marker-container: var(--md-ref-palette-purple95);
+  --cafeops-on-marker: #7b6896; /* hard-coded in the Figma frame; not a kit token */
+
+  /* Tags (Figma 372:3395): rest / hover containers */
+  --cafeops-added-container-hover: var(--md-ref-palette-purple70);
+  --cafeops-allergen-container: var(--md-ref-palette-error80);
+  --cafeops-allergen-container-hover: var(--md-ref-palette-error70);
+  --cafeops-on-allergen-container: var(--md-ref-palette-error10);
+  --cafeops-allergen-icon: var(--md-ref-palette-red10);
+  --cafeops-tag-error: var(--md-ref-palette-red50);
+  --cafeops-tag-error-hover: var(--md-ref-palette-red40);
+
+  /* Notes boxes: not an M3 role; hard-coded in the Figma frame */
+  --cafeops-note: #fdfbf3;
+  --cafeops-on-note: var(--md-sys-color-outline);
+
+  /* Allergen text on dish cards */
+  --cafeops-allergen-text: var(--md-ref-palette-orange40);
+
+  /* Diner thumbnail */
+  --cafeops-thumb: var(--md-sys-color-primary-container);
+  --cafeops-thumb-shape: var(--md-ref-palette-primary80);
+  --cafeops-on-thumb: var(--md-sys-color-on-primary-container);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --cafeops-added: var(--md-ref-palette-purple80);
+    --cafeops-added-container: var(--md-ref-palette-purple30);
+    --cafeops-on-added-container: var(--md-ref-palette-purple90);
+    --cafeops-added-row: color-mix(in srgb, var(--md-ref-palette-purple30) 35%, transparent);
+    --cafeops-marker-container: var(--md-ref-palette-purple20);
+    --cafeops-on-marker: var(--md-ref-palette-purple80);
+    --cafeops-note: color-mix(in srgb, var(--md-ref-palette-yellow30) 40%, transparent);
+    --cafeops-on-note: var(--md-ref-palette-grey90);
+    --cafeops-allergen-text: var(--md-ref-palette-orange80);
+    --cafeops-allergen-container: var(--md-ref-palette-error30);
+    --cafeops-on-allergen-container: var(--md-ref-palette-error90);
+    --cafeops-added-container-hover: var(--md-ref-palette-purple40);
+    --cafeops-allergen-container-hover: var(--md-ref-palette-error40);
+    --cafeops-allergen-icon: var(--md-ref-palette-error90);
+    --cafeops-tag-error: var(--md-ref-palette-red40);
+    --cafeops-tag-error-hover: var(--md-ref-palette-red30);
+    --cafeops-thumb-shape: var(--md-ref-palette-primary40);
+  }
+}
+
+:root[data-theme='dark'] {
+  --cafeops-added: var(--md-ref-palette-purple80);
+  --cafeops-added-container: var(--md-ref-palette-purple30);
+  --cafeops-on-added-container: var(--md-ref-palette-purple90);
+  --cafeops-added-row: color-mix(in srgb, var(--md-ref-palette-purple30) 35%, transparent);
+  --cafeops-marker-container: var(--md-ref-palette-purple20);
+  --cafeops-on-marker: var(--md-ref-palette-purple80);
+  --cafeops-note: color-mix(in srgb, var(--md-ref-palette-yellow30) 40%, transparent);
+  --cafeops-on-note: var(--md-ref-palette-grey90);
+  --cafeops-allergen-text: var(--md-ref-palette-orange80);
+  --cafeops-allergen-container: var(--md-ref-palette-error30);
+  --cafeops-on-allergen-container: var(--md-ref-palette-error90);
+  --cafeops-added-container-hover: var(--md-ref-palette-purple40);
+  --cafeops-allergen-container-hover: var(--md-ref-palette-error40);
+  --cafeops-allergen-icon: var(--md-ref-palette-error90);
+  --cafeops-tag-error: var(--md-ref-palette-red40);
+  --cafeops-tag-error-hover: var(--md-ref-palette-red30);
+  --cafeops-thumb-shape: var(--md-ref-palette-primary40);
+}
+
+md-icon {
+  --md-icon-font: 'Material Symbols Outlined';
+}

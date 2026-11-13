@@ -1,0 +1,39 @@
+/* Figma: "Diet chip" (node 1651:63317), 2 variants, and the cafe overview's
+   food-served tag (3865:191967).
+   Smaller than a Pill and always label-only — sits on dish imagery. */
+
+.mg-diet-chip {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 24px;
+  padding-inline: var(--mg-space-100);
+  border: 1px solid;
+  border-radius: var(--mg-corner-extra-small);
+  backdrop-filter: blur(var(--mg-glass-blur));
+  overflow: clip;
+  color: var(--md-sys-color-on-surface);
+  font-weight: var(--mg-label-small-weight);
+  font-size: var(--mg-label-small-size);
+  line-height: var(--mg-label-small-line-height);
+  letter-spacing: var(--mg-label-small-tracking);
+  white-space: nowrap;
+}
+
+.mg-diet-chip[data-color='white'] {
+  background-color: var(--mg-glass-surface);
+  border-color: var(--mg-glass-outline);
+}
+
+.mg-diet-chip[data-color='neutral'] {
+  background-color: var(--md-sys-color-surface-container-low);
+  border-color: var(--mg-state-outline-variant-10);
+}
+
+/* The cafe overview's food-served tag (3865:191967): already inside an outlined
+   card, so a flat fill and no edge of its own. */
+.mg-diet-chip[data-color='filled'] {
+  background-color: var(--md-sys-color-surface-container);
+  border-color: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
