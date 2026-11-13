@@ -46,6 +46,8 @@
 .settings {
   position: sticky;
   top: 0;
+  /* Above the page, so its menus (recipe, theme) open over the cards */
+  z-index: 3;
   align-self: flex-start;
   flex: 0 0 320px;
   height: 100vh;
