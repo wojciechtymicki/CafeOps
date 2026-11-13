@@ -2,10 +2,18 @@ import { useState, type ReactNode } from 'react';
 import { CafeOpsMarker } from './Chips';
 
 /** A card with a tonal collapse button and a title (M3 card, 24px corners). */
-export function CollapsibleCard({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+export function CollapsibleCard({ title, children, action, error, issue }: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+  /** Required content is missing: red outline. */
+  error?: string;
+  /** Where "Edit recipe" in the error banner scrolls to. */
+  issue?: string;
+}) {
   const [open, setOpen] = useState(true);
   return (
-    <section className={`card ${open ? '' : 'collapsed'}`}>
+    <section className={`card ${open ? '' : 'collapsed'} ${error ? 'card-error' : ''}`} data-issue={issue}>
       <header className="card-head">
         <md-filled-tonal-icon-button
           class="collapse"
@@ -41,12 +49,23 @@ export function SegmentedList({ children, className = '' }: { children: ReactNod
   return <div className={`seg-list ${className}`}>{children}</div>;
 }
 
-/** A label / value row. `cafeops` tints the row and adds the marker. */
-export function FieldRow({ label, children, cafeops, className = '' }: { label: string; children: ReactNode; cafeops?: boolean; className?: string }) {
+/**
+ * A label / value row. `cafeops` tints the row and adds the marker; `issue`
+ * marks a required value that's missing (red row).
+ */
+export function FieldRow({ label, children, cafeops, issue, className = '' }: {
+  label: string;
+  children: ReactNode;
+  cafeops?: boolean;
+  issue?: string | false;
+  className?: string;
+}) {
   return (
-    <div className={`seg-row field-row ${cafeops ? 'cafeops-row' : ''} ${className}`}>
+    <div className={`seg-row field-row ${cafeops ? 'cafeops-row' : ''} ${issue ? 'field-error' : ''} ${className}`} data-issue={issue || undefined}>
       <span className="row-label md-typescale-body-medium">{label}</span>
-      <span className="row-value">{children}</span>
+      <span className="row-value">
+        {children}
+      </span>
       {cafeops ? <CafeOpsMarker /> : null}
     </div>
   );

@@ -13,12 +13,20 @@
 .recipe-page {
   flex: 1;
   min-width: 0;
-  max-width: 1280px;
-  margin: 0 auto;
 }
 
+/* The header spans the whole page; its content and the body stay 1280px wide. */
 .recipe-body {
+  box-sizing: border-box;
+  max-width: 1280px;
+  margin: 0 auto;
   padding: var(--md-sys-measurement-space300);
+}
+
+.header-top,
+.header-bottom {
+  max-width: calc(1280px - 2 * var(--md-sys-measurement-space300));
+  margin-inline: auto;
 }
 
 .sr-only {
@@ -135,6 +143,54 @@
 
 .header-back {
   grid-row: 1 / span 2;
+}
+
+/* Breadcrumbs above the title, on a sub-recipe */
+.header-title {
+  min-width: 0;
+}
+
+.breadcrumbs ol {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--md-sys-color-on-surface);
+}
+
+.breadcrumbs li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.crumb {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--md-sys-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.crumb-sep {
+  padding-inline: var(--md-sys-measurement-space100);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.crumb-current {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The title takes the full width of the header */
@@ -1029,3 +1085,231 @@ md-assist-chip {
   --md-icon-button-icon-color: var(--md-sys-color-inverse-on-surface);
   --md-icon-button-hover-icon-color: var(--md-sys-color-inverse-on-surface);
 }
+
+/* ---------- missing required data (Figma 302:3250) ---------- */
+
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--md-sys-measurement-space150);
+}
+
+.title-row .title-field {
+  flex: 1;
+  width: auto;
+}
+
+/* "Requires review [2]" */
+.review-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  margin-top: 8px;
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space100);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-ref-palette-red50);
+  color: var(--md-ref-palette-neutral100);
+  white-space: nowrap;
+}
+
+.review-count {
+  min-width: 20px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-ref-palette-red30);
+  text-align: center;
+}
+
+/* Red dot after a tab label when that tab has missing data */
+.tab-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--md-sys-measurement-space50);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-error);
+  vertical-align: middle;
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  min-height: 64px;
+  box-sizing: border-box;
+  margin-bottom: var(--md-sys-measurement-space150);
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space200);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.error-banner > md-icon {
+  flex: none;
+  color: var(--md-sys-color-error);
+}
+
+.error-banner p {
+  flex: 1;
+  margin: 0;
+}
+
+/* A card whose required content is missing */
+.card.card-error {
+  outline: 1px solid var(--md-sys-color-error);
+  outline-offset: -1px;
+}
+
+.card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+}
+
+
+.empty-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  padding: 28px var(--md-sys-measurement-space300);
+  background: var(--md-sys-color-surface-container-lowest);
+  text-align: center;
+}
+
+.empty-error > md-icon {
+  color: var(--md-sys-color-error);
+}
+
+.empty-error p {
+  max-width: 460px;
+  margin: 0;
+}
+
+.empty-error md-outlined-button {
+  margin-top: var(--md-sys-measurement-space100);
+}
+
+/* A missing value: red row or tile, and a red "+ Add" chip in place of the value */
+.seg-row.field-error,
+.highlight-on .seg-row.field-error {
+  background: var(--md-sys-color-error-container);
+}
+
+.field-error .row-label,
+.tile-error .tile-label {
+  color: var(--md-sys-color-on-error-container);
+}
+
+.seg-row.field-error:not(.field-row) {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space75);
+}
+
+.tile.tile-error {
+  outline: 1px solid var(--md-sys-color-error);
+  outline-offset: -1px;
+  background: var(--md-sys-color-error-container);
+}
+
+.add-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+  height: 28px;
+  padding: 0 var(--md-sys-measurement-space100);
+  border: 1px solid var(--md-sys-color-error);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent;
+  color: var(--md-sys-color-error);
+  font: inherit;
+  cursor: pointer;
+  --md-icon-size: 18px;
+}
+
+.add-missing:hover {
+  background: color-mix(in srgb, var(--md-sys-color-error) 8%, transparent);
+}
+
+.add-missing:focus-visible {
+  outline: 2px solid var(--md-sys-color-error);
+  outline-offset: 2px;
+}
+
+.add-when-empty {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--md-sys-measurement-space50);
+}
+
+/* Chip that picks a missing value (meal period, concept): red outline, no fill */
+.tag-missing {
+  --tag-bg: transparent;
+  --tag-bg-hover: color-mix(in srgb, var(--md-sys-color-error) 8%, transparent);
+  --tag-fg: var(--md-sys-color-error);
+  --tag-icon: var(--md-sys-color-error);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-error);
+}
+
+.tag-missing .placeholder,
+.tag-missing input::placeholder {
+  color: var(--md-sys-color-error);
+  opacity: 1;
+}
+
+/* "+ Add" allergen chip while the list is empty */
+md-assist-chip.add-missing-chip {
+  --md-assist-chip-outline-color: var(--md-sys-color-error);
+  --md-assist-chip-label-text-color: var(--md-sys-color-error);
+  --md-assist-chip-hover-label-text-color: var(--md-sys-color-error);
+  --md-assist-chip-focus-label-text-color: var(--md-sys-color-error);
+  --md-assist-chip-leading-icon-color: var(--md-sys-color-error);
+  --md-assist-chip-hover-leading-icon-color: var(--md-sys-color-error);
+}
+
+/* Empty required list: outlined red button */
+md-outlined-button.missing-btn {
+  --md-outlined-button-outline-color: var(--md-sys-color-error);
+  --md-outlined-button-label-text-color: var(--md-sys-color-error);
+  --md-outlined-button-hover-label-text-color: var(--md-sys-color-error);
+  --md-outlined-button-focus-label-text-color: var(--md-sys-color-error);
+  --md-outlined-button-pressed-label-text-color: var(--md-sys-color-error);
+  --md-outlined-button-icon-color: var(--md-sys-color-error);
+  --md-outlined-button-hover-icon-color: var(--md-sys-color-error);
+}
+
+/* Missing title: red text in a red box */
+.title-row .inl:placeholder-shown {
+  flex: 0 0 auto;
+  width: auto;
+  field-sizing: content;
+  padding-inline: var(--md-sys-measurement-space50);
+  outline: 1px solid var(--md-sys-color-error);
+  outline-offset: -1px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.title-row .inl::placeholder {
+  color: var(--md-sys-color-error);
+  opacity: 1;
+}
+
+/* Settings: simulate missing data */
+.missing-checks {
+  display: grid;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.settings-group md-text-button {
+  justify-self: start;
+}
+

@@ -4,10 +4,18 @@ import { MenuSelect } from '../components/MenuSelect';
 import { AddChipMenu, CafeOpsMarker, InputChip, RemovableChip } from '../components/Chips';
 import { Card, CollapsibleCard, FieldRow, NoteBox, SegmentedList } from '../components/Layout';
 import { ImageReplace } from '../components/Feedback';
+import { AddWhenEmpty, EmptyError } from '../components/Validation';
 import { uid, type IngredientRow, type Recipe, type StepRow } from './model';
 import { conflictsOf, DIET_LABELS, MAJOR_ALLERGENS, visibleDietLabels } from './rules';
 import { IMPORTED, useFieldView, useRecipeStore } from './store';
+import { NO_ALLERGENS, type IssueKey } from './validation';
 import { convert, fmt, INGREDIENT_UNITS, parseAmount, YIELD_UNITS } from './units';
+
+/** The pill on a card whose required content is missing. */
+function useCardError(key: IssueKey) {
+  const { missing, notImported } = useRecipeStore();
+  return missing(key) ? (notImported(key) ? 'Not imported' : 'Required') : undefined;
+}
 
 /* ---------------- Ingredients ---------------- */
 
@@ -34,6 +42,7 @@ function SubRecipeName({ row, onChange }: { row: IngredientRow; onChange: (name:
 
 function IngredientsCard() {
   const { recipe, mutate, set, showSnack } = useRecipeStore();
+  const error = useCardError('ingredients');
   const [focusUid, setFocusUid] = useState<string | null>(null);
   const focusRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -60,7 +69,7 @@ function IngredientsCard() {
   };
 
   return (
-    <CollapsibleCard title="Ingredients">
+    <CollapsibleCard title="Ingredients" error={error} issue="ingredients">
       <div className="ing-table" role="table" aria-label="Ingredients">
         <div className="ing-row ing-head md-typescale-emphasized-label-small" role="row">
           <span role="columnheader">Ingredient</span>
@@ -118,11 +127,19 @@ function IngredientsCard() {
             </div>
           );
         })}
+        {recipe.ingredients.length === 0 ? (
+          <EmptyError title={error === 'Not imported' ? 'No ingredients imported' : 'No ingredients'} action="Add ingredients" onAction={add}>
+            {error === 'Not imported' ? "We couldn't find an ingredient list on the original recipe card. " : ''}
+            Add the ingredients to calculate conversions and finish {error === 'Not imported' ? 'the import' : 'reviewing this recipe'}.
+          </EmptyError>
+        ) : null}
       </div>
-      <md-text-button class="add-btn" onClick={add}>
-        <md-icon slot="icon">add</md-icon>
-        Add ingredient
-      </md-text-button>
+      {recipe.ingredients.length ? (
+        <md-text-button class="add-btn" onClick={add}>
+          <md-icon slot="icon">add</md-icon>
+          Add ingredient
+        </md-text-button>
+      ) : null}
       <NoteBox title="Ingredient notes">
         <InlineField multiline value={recipe.ingredientNotes.value} onChange={(v) => set('ingredientNotes', v)} label="Ingredient notes" placeholder="Not provided" className="note-field" />
       </NoteBox>
@@ -134,39 +151,33 @@ function IngredientsCard() {
 
 function AllergensCard() {
   const { recipe, set } = useRecipeStore();
-  const { shown, highlighted } = useFieldView();
+  const { highlighted } = useFieldView();
   const cardAllergens = recipe.allergens.value;
-  const std = shown(recipe.standardAllergens, []);
-  const labels = shown(recipe.dietLabels, []);
+  const std = recipe.standardAllergens.value;
+  const labels = recipe.dietLabels.value;
   const visible = visibleDietLabels(labels, std);
   const hidden = labels.filter((l) => !visible.includes(l));
+  const error = useCardError('allergens');
+  // Only what the recipe card says; CafeOps' standardised allergens aren't shown here.
+  // "None" is an answer: it passes validation, and it can't sit next to an allergen.
+  const pick = (v: string) => set('allergens', v === NO_ALLERGENS ? [NO_ALLERGENS] : [...cardAllergens.filter((x) => x !== NO_ALLERGENS), v]);
 
   return (
-    <CollapsibleCard title="Allergens">
+    <CollapsibleCard title="Allergens" issue="allergens">
       <SegmentedList>
-        <FieldRow label="Allergens / sensitivities">
+        <FieldRow label="Allergens / sensitivities" issue={error ? 'allergens-row' : false}>
           <span className="chip-row">
-            {cardAllergens.length ? null : <span className="muted md-typescale-body-medium">None listed</span>}
             {cardAllergens.map((a) => (
-              <RemovableChip key={a} label={a} tone="allergen" onRemove={() => set('allergens', cardAllergens.filter((x) => x !== a))} />
+              <RemovableChip key={a} label={a} tone={a === NO_ALLERGENS ? 'neutral' : 'allergen'} onRemove={() => set('allergens', cardAllergens.filter((x) => x !== a))} />
             ))}
             <AddChipMenu
-              label="Add allergen"
-              options={MAJOR_ALLERGENS.filter((a) => !cardAllergens.includes(a)).map((value) => ({ value }))}
-              onPick={(v) => set('allergens', [...cardAllergens, v])}
-            />
-          </span>
-        </FieldRow>
-        <FieldRow label="Standard allergens" cafeops={highlighted(recipe.standardAllergens)}>
-          <span className="chip-row">
-            {std.length ? null : <span className="muted md-typescale-body-medium">—</span>}
-            {std.map((a) => (
-              <RemovableChip key={a} label={a} tone="allergen" onRemove={() => set('standardAllergens', std.filter((x) => x !== a))} />
-            ))}
-            <AddChipMenu
-              label="Add allergen"
-              options={MAJOR_ALLERGENS.filter((a) => !std.includes(a)).map((value) => ({ value }))}
-              onPick={(v) => set('standardAllergens', [...std, v])}
+              label={error ? 'Add' : 'Add allergen'}
+              className={error ? 'add-missing-chip' : undefined}
+              options={[
+                ...(cardAllergens.length ? [] : [{ value: NO_ALLERGENS, supporting: 'The dish has no allergens or sensitivities' }]),
+                ...MAJOR_ALLERGENS.filter((a) => !cardAllergens.includes(a)).map((value) => ({ value })),
+              ]}
+              onPick={pick}
             />
           </span>
         </FieldRow>
@@ -199,20 +210,23 @@ function AllergensCard() {
 
 /* ---------------- Procedure ---------------- */
 
-function StatTile({ label, children, cafeops }: { label: string; children: React.ReactNode; cafeops?: boolean }) {
+function StatTile({ label, children, cafeops, issue }: { label: string; children: React.ReactNode; cafeops?: boolean; issue?: IssueKey | false }) {
   return (
-    <div className={`tile ${cafeops ? 'cafeops-row' : ''}`}>
+    <div className={`tile ${cafeops ? 'cafeops-row' : ''} ${issue ? 'tile-error' : ''}`} data-issue={issue || undefined}>
       <span className="tile-label md-typescale-body-small">
         {label}
         {cafeops ? <CafeOpsMarker /> : null}
       </span>
-      <span className="tile-value md-typescale-emphasized-body-medium">{children}</span>
+      <span className="tile-value md-typescale-emphasized-body-medium">
+        {children}
+      </span>
     </div>
   );
 }
 
 function ProcedureCard() {
-  const { recipe, mutate, set, showSnack, select } = useRecipeStore();
+  const { recipe, mutate, set, showSnack, select, missing } = useRecipeStore();
+  const error = useCardError('procedure');
   const [focus, setFocus] = useState<{ uid: string; at: 'end' } | null>(null);
   const refs = useRef(new Map<string, HTMLTextAreaElement>());
   useEffect(() => {
@@ -286,7 +300,7 @@ function ProcedureCard() {
   const numbers = steps.reduce<number[]>((acc, s) => [...acc, s.kind === 'step' ? (acc.filter(Boolean).length + 1) : 0], []);
 
   return (
-    <CollapsibleCard title="Procedure">
+    <CollapsibleCard title="Procedure" error={error} issue="procedure">
       <SegmentedList>
         {subs.length ? (
           <div className="seg-row prepare md-typescale-body-medium">
@@ -310,12 +324,12 @@ function ProcedureCard() {
             .
           </div>
         ) : null}
-        {recipe.portionSize.value || recipe.portionSize.source === 'user' ? (
-          <div className="seg-row md-typescale-body-medium">
-            <span className="muted">For one serving: </span>
+        <div className={`seg-row md-typescale-body-medium ${missing('portionSize') ? 'field-error' : ''}`} data-issue={missing('portionSize') ? 'portionSize' : undefined}>
+          <span className="muted">For one serving: </span>
+          <AddWhenEmpty empty={missing('portionSize')} label="portion size">
             <InlineField value={recipe.portionSize.value} onChange={(v) => set('portionSize', v)} label="Portion size" placeholder="portion" />
-          </div>
-        ) : null}
+          </AddWhenEmpty>
+        </div>
         {steps.map((s, i) => {
           const n = numbers[i];
           return (
@@ -380,15 +394,24 @@ function ProcedureCard() {
           );
         })}
       </SegmentedList>
-      <md-text-button class="add-btn" onClick={() => insertAfter(steps.at(-1)?.uid ?? null)}>
-        <md-icon slot="icon">add</md-icon>
-        Add step
-      </md-text-button>
+      {steps.length === 0 ? (
+        <EmptyError title={error === 'Not imported' ? 'No procedure imported' : 'No procedure'} action="Add steps" onAction={() => insertAfter(null)}>
+          {error === 'Not imported' ? "We couldn't find the procedure on the original recipe card. " : ''}
+          Add the steps the kitchen follows to finish {error === 'Not imported' ? 'the import' : 'reviewing this recipe'}.
+        </EmptyError>
+      ) : (
+        <md-text-button class="add-btn" onClick={() => insertAfter(steps.at(-1)?.uid ?? null)}>
+          <md-icon slot="icon">add</md-icon>
+          Add step
+        </md-text-button>
+      )}
       <div className="tiles">
-        <StatTile label="Yield">
-          <InlineField value={recipe.yieldAmount.value} onChange={(v) => set('yieldAmount', v)} label="Yield amount" placeholder="0" invalid={recipe.yieldAmount.value !== '' && yAmount === null} />
-          <MenuSelect value={recipe.yieldUnit.value} options={[...YIELD_UNITS]} onChange={(v) => set('yieldUnit', v)} label="Yield unit" />
-          <span className="muted md-typescale-body-medium">/ {yConv ? `${fmt(yConv.amount)} ${yConv.unit}` : '—'}</span>
+        <StatTile label="Yield" issue={missing('yield') && 'yield'}>
+          <AddWhenEmpty empty={missing('yield')} label="yield">
+            <InlineField value={recipe.yieldAmount.value} onChange={(v) => set('yieldAmount', v)} label="Yield amount" placeholder="0" invalid={recipe.yieldAmount.value !== '' && yAmount === null} />
+            <MenuSelect value={recipe.yieldUnit.value} options={[...YIELD_UNITS]} onChange={(v) => set('yieldUnit', v)} label="Yield unit" />
+            <span className="muted md-typescale-body-medium">/ {yConv ? `${fmt(yConv.amount)} ${yConv.unit}` : '—'}</span>
+          </AddWhenEmpty>
         </StatTile>
         <StatTile label="Servings">
           <InlineField value={recipe.servings.value} onChange={(v) => set('servings', v)} label="Number of servings" placeholder="0" />
@@ -397,8 +420,10 @@ function ProcedureCard() {
           <MenuSelect value={recipe.servingUnit.value} options={[...INGREDIENT_UNITS]} onChange={(v) => set('servingUnit', v)} label="Serving unit" />
           <span className="muted md-typescale-body-medium">/ {sConv ? `${fmt(sConv.amount)} ${sConv.unit}` : '—'}</span>
         </StatTile>
-        <StatTile label="Serving utensil">
-          <InlineField value={recipe.utensil.value} onChange={(v) => set('utensil', v)} label="Serving utensil" placeholder="Not provided" />
+        <StatTile label="Serving utensil" issue={missing('utensil') && 'utensil'}>
+          <AddWhenEmpty empty={missing('utensil')} label="serving utensil">
+            <InlineField value={recipe.utensil.value} onChange={(v) => set('utensil', v)} label="Serving utensil" placeholder="Not provided" />
+          </AddWhenEmpty>
         </StatTile>
       </div>
     </CollapsibleCard>
@@ -465,27 +490,34 @@ function PlatingPhotoCard() {
 }
 
 function RecipeInfoCard() {
-  const { recipe, set, imported } = useRecipeStore();
-  const { shown, highlighted } = useFieldView();
+  const { recipe, set, imported, missing } = useRecipeStore();
+  const { highlighted } = useFieldView();
+  const issue = (k: IssueKey) => missing(k) && k;
   return (
     <Card title="Recipe info">
       <SegmentedList>
-        <FieldRow label="Concept / program">
-          <InputChip value={recipe.concept.value} onChange={(v) => set('concept', v)} label="Concept / program" placeholder="Not provided" />
+        <FieldRow label="Concept / program" issue={issue('concept')}>
+          <AddWhenEmpty empty={missing('concept')} label="concept">
+            <InputChip value={recipe.concept.value} onChange={(v) => set('concept', v)} label="Concept / program" placeholder="Concept" />
+          </AddWhenEmpty>
         </FieldRow>
-        <FieldRow label="Meal period" cafeops={highlighted(recipe.mealPeriod)}>
-          <MenuSelect variant="chip" tone={highlighted(recipe.mealPeriod) ? 'cafeops' : 'neutral'} value={recipe.mealPeriod.value} options={['Breakfast', 'Lunch', 'Dinner', 'All day']} onChange={(v) => set('mealPeriod', v)} label="Meal period" placeholder="Not set" />
+        <FieldRow label="Meal period" cafeops={highlighted(recipe.mealPeriod)} issue={issue('mealPeriod')}>
+          <MenuSelect variant="chip" tone={missing('mealPeriod') ? 'missing' : highlighted(recipe.mealPeriod) ? 'cafeops' : 'neutral'} value={recipe.mealPeriod.value} options={['Breakfast', 'Lunch', 'Dinner', 'All day']} onChange={(v) => set('mealPeriod', v)} label="Meal period" placeholder="Add" />
         </FieldRow>
-        <FieldRow label="Chef created by">
-          <InlineField value={recipe.chef.value} onChange={(v) => set('chef', v)} label="Chef created by" placeholder="Not provided" align="end" />
+        <FieldRow label="Chef created by" issue={issue('chef')}>
+          <AddWhenEmpty empty={missing('chef')} label="chef">
+            <InlineField value={recipe.chef.value} onChange={(v) => set('chef', v)} label="Chef created by" placeholder="Not provided" align="end" />
+          </AddWhenEmpty>
         </FieldRow>
-        <FieldRow label="Date">
-          <InlineField value={recipe.date.value} onChange={(v) => set('date', v)} label="Date" placeholder="Not provided" align="end" />
+        <FieldRow label="Date" issue={issue('date')}>
+          <AddWhenEmpty empty={missing('date')} label="date">
+            <InlineField value={recipe.date.value} onChange={(v) => set('date', v)} label="Date" placeholder="Not provided" align="end" />
+          </AddWhenEmpty>
         </FieldRow>
         <FieldRow label="Prep time" cafeops={highlighted(recipe.prepTime)}>
           <span className="inline-pair">
-            <InlineField value={shown(recipe.prepTime, '')} onChange={(v) => set('prepTime', v)} label="Prep time" placeholder="—" align="end" />
-            <span className="muted md-typescale-body-medium">{shown(recipe.prepTime, '') ? 'min' : ''}</span>
+            <InlineField value={recipe.prepTime.value} onChange={(v) => set('prepTime', v)} label="Prep time" placeholder="—" align="end" />
+            <span className="muted md-typescale-body-medium">{recipe.prepTime.value ? 'min' : ''}</span>
           </span>
         </FieldRow>
         {imported.refNumber ? (

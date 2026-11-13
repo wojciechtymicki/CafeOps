@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { InlineField } from '../components/InlineField';
+import { AddWhenEmpty } from '../components/Validation';
 import { MenuSelect } from '../components/MenuSelect';
 import { CafeOpsMarker, Chip } from '../components/Chips';
 import { Card, CollapsibleCard, FieldRow, SegmentedList } from '../components/Layout';
-import { DISH_ICONS, DISH_ICON_LABELS, DishCard, DishCardIcon, DishCardMini, type DishIcon } from './maitreg';
+import { DISH_ICONS, DISH_ICON_LABELS, DishCard, DishCardIcon, DishCardMini } from './maitreg';
 import { cardKindFor, dietTag, visibleDietLabels, type CardKind } from './rules';
 import { BOOK, useFieldView, useRecipeStore } from './store';
 
@@ -11,18 +12,18 @@ const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((a, b) => a
 
 function WhatDinersSee() {
   const { recipe, set } = useRecipeStore();
-  const { shown, highlighted } = useFieldView();
+  const { highlighted } = useFieldView();
   return (
     <CollapsibleCard title="What diners see">
       <SegmentedList>
         <FieldRow label="Description" cafeops={highlighted(recipe.description)}>
-          <InlineField multiline value={shown(recipe.description, '')} onChange={(v) => set('description', v)} label="Description" placeholder="Add a description for diners" />
+          <InlineField multiline value={recipe.description.value} onChange={(v) => set('description', v)} label="Description" placeholder="Add a description for diners" />
         </FieldRow>
         <FieldRow label="Diner ingredients" cafeops={highlighted(recipe.dinerIngredients)}>
-          <InlineField multiline value={shown(recipe.dinerIngredients, '')} onChange={(v) => set('dinerIngredients', v)} label="Diner ingredients" placeholder="List ingredients for diners" />
+          <InlineField multiline value={recipe.dinerIngredients.value} onChange={(v) => set('dinerIngredients', v)} label="Diner ingredients" placeholder="List ingredients for diners" />
         </FieldRow>
         <FieldRow label="Main flavour" cafeops={highlighted(recipe.mainFlavour)}>
-          <InlineField value={shown(recipe.mainFlavour, '')} onChange={(v) => set('mainFlavour', v)} label="Main flavour" placeholder="Add main flavour" />
+          <InlineField value={recipe.mainFlavour.value} onChange={(v) => set('mainFlavour', v)} label="Main flavour" placeholder="Add main flavour" />
         </FieldRow>
       </SegmentedList>
     </CollapsibleCard>
@@ -31,9 +32,9 @@ function WhatDinersSee() {
 
 function AllergensAndDiet() {
   const { recipe, setTab } = useRecipeStore();
-  const { shown, highlighted } = useFieldView();
-  const std = shown(recipe.standardAllergens, []);
-  const labels = visibleDietLabels(shown(recipe.dietLabels, []), std);
+  const { highlighted } = useFieldView();
+  const std = recipe.standardAllergens.value;
+  const labels = visibleDietLabels(recipe.dietLabels.value, std);
   return (
     <CollapsibleCard title="Allergens and diet">
       <SegmentedList>
@@ -60,8 +61,8 @@ function AllergensAndDiet() {
 }
 
 function BehindTheScenes() {
-  const { recipe, set } = useRecipeStore();
-  const { shown, highlighted } = useFieldView();
+  const { recipe, set, missing } = useRecipeStore();
+  const { highlighted } = useFieldView();
   const cuisines = useMemo(() => uniq(BOOK.recipes.map((r) => r.enrichment.cuisine)), []);
   const proteins = useMemo(() => uniq(BOOK.recipes.map((r) => r.enrichment.primaryProtein)), []);
   const tone = (on: boolean) => (on ? 'cafeops' : 'neutral');
@@ -69,19 +70,23 @@ function BehindTheScenes() {
     <CollapsibleCard title="Behind the scenes">
       <SegmentedList>
         <FieldRow label="Cuisine" cafeops={highlighted(recipe.cuisine)}>
-          <MenuSelect variant="chip" tone={tone(highlighted(recipe.cuisine))} value={shown(recipe.cuisine, '')} options={cuisines} onChange={(v) => set('cuisine', v)} label="Cuisine" placeholder="Not set" />
+          <MenuSelect variant="chip" tone={tone(highlighted(recipe.cuisine))} value={recipe.cuisine.value} options={cuisines} onChange={(v) => set('cuisine', v)} label="Cuisine" placeholder="Not set" />
         </FieldRow>
         <FieldRow label="Main protein" cafeops={highlighted(recipe.mainProtein)}>
-          <MenuSelect variant="chip" tone={tone(highlighted(recipe.mainProtein))} value={shown(recipe.mainProtein, '')} options={proteins} onChange={(v) => set('mainProtein', v)} label="Main protein" placeholder="Not set" />
+          <MenuSelect variant="chip" tone={tone(highlighted(recipe.mainProtein))} value={recipe.mainProtein.value} options={proteins} onChange={(v) => set('mainProtein', v)} label="Main protein" placeholder="Not set" />
         </FieldRow>
         <FieldRow label="Recipe category">
           <InlineField value={recipe.recipeCategory.value} onChange={(v) => set('recipeCategory', v)} label="Recipe category" placeholder="Not provided" />
         </FieldRow>
-        <FieldRow label="Google station">
-          <InlineField value={recipe.googleStation.value} onChange={(v) => set('googleStation', v)} label="Google station" placeholder="Not provided" />
+        <FieldRow label="Google station" issue={missing('googleStation') && 'googleStation'}>
+          <AddWhenEmpty empty={missing('googleStation')} label="Google station">
+            <InlineField value={recipe.googleStation.value} onChange={(v) => set('googleStation', v)} label="Google station" placeholder="Not provided" />
+          </AddWhenEmpty>
         </FieldRow>
-        <FieldRow label="Production area">
-          <InlineField value={recipe.productionArea.value} onChange={(v) => set('productionArea', v)} label="Production area" placeholder="Not provided" />
+        <FieldRow label="Production area" issue={missing('productionArea') && 'productionArea'}>
+          <AddWhenEmpty empty={missing('productionArea')} label="production area">
+            <InlineField value={recipe.productionArea.value} onChange={(v) => set('productionArea', v)} label="Production area" placeholder="Not provided" />
+          </AddWhenEmpty>
         </FieldRow>
       </SegmentedList>
     </CollapsibleCard>
@@ -93,8 +98,8 @@ const ICON_BY_LABEL = new Map(DISH_ICONS.map((i) => [DISH_ICON_LABELS[i], i] as 
 /** MaitreG's dish artwork, picked by CafeOps from the Primary Protein. */
 function DinerThumbnail() {
   const { recipe, set } = useRecipeStore();
-  const { shown, highlighted } = useFieldView();
-  const icon = shown<DishIcon | null>(recipe.dishIcon, null);
+  const { highlighted } = useFieldView();
+  const icon = recipe.dishIcon.value;
   return (
     <Card title="Diner thumbnail">
       <div className="maitreg thumb-hero">
@@ -125,11 +130,10 @@ const SMALLER: Record<CardKind, CardKind[]> = { big: ['big', 'mid', 'small'], mi
 /** The dish as MaitreG shows it: the card its rules give it, then the smaller ones a place may use. */
 function DishCardPreview() {
   const { recipe, imported } = useRecipeStore();
-  const { shown } = useFieldView();
-  const std = shown(recipe.standardAllergens, []);
+  const std = recipe.standardAllergens.value;
   const allergens = std.length ? std.join(', ') : undefined;
-  const diet = dietTag(visibleDietLabels(shown(recipe.dietLabels, []), std));
-  const icon = shown<DishIcon | null>(recipe.dishIcon, null);
+  const diet = dietTag(visibleDietLabels(recipe.dietLabels.value, std));
+  const icon = recipe.dishIcon.value;
   const name = recipe.title.value || 'Untitled dish';
   const cafe = recipe.concept.value || 'Cafe name';
   const { kind, why } = cardKindFor(imported, recipe.ingredients.filter((i) => i.kind === 'item').length);

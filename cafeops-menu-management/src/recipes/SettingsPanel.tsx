@@ -1,17 +1,17 @@
-import { useState } from 'react';
-import type { MdOutlinedSelect } from '@material/web/select/outlined-select.js';
+import { useMemo, useState } from 'react';
 import type { MdSwitch } from '@material/web/switch/switch.js';
+import type { MdOutlinedSelect } from '@material/web/select/outlined-select.js';
 import { useMdEvent, useTheme, type ThemeChoice } from '../design-system';
+import { fromImport } from './model';
 import { BOOK, RECIPE_LIST, useRecipeStore } from './store';
+import { REQUIRED, validate, type IssueKey } from './validation';
 
 /** Docked side sheet: controls for what the recipe page shows. */
 export function SettingsPanel() {
-  const { selectedId, select, settings, setSettings, reset, edited, imported } = useRecipeStore();
+  const { selectedId, select, reset, edited, imported } = useRecipeStore();
   const [theme, setTheme] = useTheme();
   const [open, setOpen] = useState(true);
   const recipeSelect = useMdEvent<MdOutlinedSelect>('change', (el) => select(el.value));
-  const enrichSwitch = useMdEvent<MdSwitch>('change', (el) => setSettings({ enrichment: el.selected }));
-  const highlightSwitch = useMdEvent<MdSwitch>('change', (el) => setSettings({ highlight: el.selected }));
   const themeSelect = useMdEvent<MdOutlinedSelect>('change', (el) => setTheme(el.value as ThemeChoice));
   const subCount = imported.usedIn.length;
 
@@ -54,23 +54,7 @@ export function SettingsPanel() {
 
       <md-divider />
 
-      <section className="settings-group">
-        <h3 className="md-typescale-title-small">CafeOps enrichment</h3>
-        <label className="setting-switch">
-          <span>
-            <span className="md-typescale-body-large">Show CafeOps enrichment</span>
-            <span className="md-typescale-body-small muted">Off shows the dish page as imported from the sheet, before CafeOps adds its data (cells A100:B109).</span>
-          </span>
-          <md-switch ref={enrichSwitch} selected={settings.enrichment} icons showOnlySelectedIcon />
-        </label>
-        <label className="setting-switch">
-          <span>
-            <span className="md-typescale-body-large">Highlight content added by CafeOps</span>
-            <span className="md-typescale-body-small muted">Tints values CafeOps added and marks them “CafeOps” until someone edits them.</span>
-          </span>
-          <md-switch ref={highlightSwitch} selected={settings.highlight} disabled={!settings.enrichment} icons showOnlySelectedIcon class="cafeops-switch" />
-        </label>
-      </section>
+      <MissingDataSettings />
 
       <md-divider />
 
@@ -100,5 +84,50 @@ export function SettingsPanel() {
         </md-outlined-select>
       </section>
     </aside>
+  );
+}
+
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Simulate an import that left required items empty, on any recipe. Items the
+ * sheet really left empty for this recipe are shown checked and locked.
+ */
+function MissingDataSettings() {
+  const { imported, simulated, setSimulated, simulating, setSimulating, issues } = useRecipeStore();
+  const masterSwitch = useMdEvent<MdSwitch>('change', (el) => setSimulating(el.selected));
+  const inSheet = useMemo(() => new Set(validate(fromImport(imported)).map((i) => i.key)), [imported]);
+  const toggle = (key: IssueKey) => (e: React.FormEvent<HTMLElement>) => setSimulated(key, (e.currentTarget as HTMLInputElement).checked);
+  return (
+    <section className="settings-group">
+      <h3 className="md-typescale-title-small">Missing data</h3>
+      <label className="setting-switch">
+        <span>
+          <span className="md-typescale-body-large">Simulate missing data</span>
+          <span className="md-typescale-body-small muted">
+            Shows each recipe as if the sheet had left the ticked items empty. Off shows the real import; your ticks are kept.
+          </span>
+        </span>
+        <md-switch ref={masterSwitch} selected={simulating} icons showOnlySelectedIcon />
+      </label>
+      <p className="md-typescale-body-small muted">{issues.length ? `${issues.length} missing on this recipe now.` : 'Nothing is missing on this recipe now.'}</p>
+      <div className="missing-checks">
+        {REQUIRED.map(({ key, name }) => {
+          const real = inSheet.has(key);
+          return (
+            <label key={key} className="check-row md-typescale-body-medium">
+              <md-checkbox touch-target="wrapper" checked={real || simulated.includes(key)} disabled={real || !simulating} onChange={toggle(key)} />
+              <span>
+                {capitalise(name)}
+                {real ? <span className="md-typescale-body-small muted"> · empty in the sheet</span> : null}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <md-text-button disabled={!simulated.length || !simulating} onClick={() => simulated.forEach((k) => setSimulated(k, false))}>
+        Clear simulated gaps
+      </md-text-button>
+    </section>
   );
 }

@@ -12,7 +12,7 @@ import type { MenuOption } from './MenuSelect';
  *
  * Interactive tags darken on hover (the design's Hover state).
  */
-export type ChipTone = 'neutral' | 'allergen' | 'cafeops' | 'error';
+export type ChipTone = 'neutral' | 'allergen' | 'cafeops' | 'error' | 'missing';
 
 export const tagClass = (tone: ChipTone, interactive: boolean, extra = '') =>
   `tag tag-${tone} ${interactive ? 'tag-interactive' : 'tag-static'} md-typescale-body-medium ${extra}`;
@@ -64,14 +64,14 @@ export function InputChip({ value, onChange, label, placeholder, tone = 'neutral
 }
 
 /** "+ Add allergen": outlined M3 assist chip that opens a menu of choices. */
-export function AddChipMenu({ label, options, onPick }: { label: string; options: MenuOption[]; onPick: (v: string) => void }) {
+export function AddChipMenu({ label, options, onPick, className }: { label: string; options: MenuOption[]; onPick: (v: string) => void; className?: string }) {
   const id = useId().replace(/:/g, '');
   const [open, setOpen] = useState(false);
   const menuRef = useMdEvent<MdMenu>('closed', () => setOpen(false));
   if (!options.length) return null;
   return (
     <>
-      <md-assist-chip id={id} label={label} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}>
+      <md-assist-chip id={id} label={label} class={className} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}>
         <md-icon slot="icon">add</md-icon>
       </md-assist-chip>
       <md-menu ref={menuRef} anchor={id} open={open} positioning="popover" quick>

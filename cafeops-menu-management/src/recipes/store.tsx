@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import bookJson from '../data/recipes.json';
 import { fromImport, type Field, type FieldKey, type Recipe } from './model';
 import type { ImportedRecipe, RecipeBook } from './types';
+import { blankItem, restoreItem, validate, type Issue, type IssueKey } from './validation';
 
 const book = bookJson as RecipeBook;
 export const BOOK = book;
@@ -12,8 +13,6 @@ export type TabId = 'kitchen' | 'googler';
 export interface Settings {
   /** Tint and mark values that CafeOps added. */
   highlight: boolean;
-  /** Off = the page as imported from the sheet, before CafeOps enrichment. */
-  enrichment: boolean;
 }
 export interface Snack {
   id: number;
@@ -27,6 +26,22 @@ interface Store {
   selectedId: string;
   select: (id: string, opts?: { push?: boolean }) => void;
   back: (() => void) | null;
+  /** Recipes opened on the way here (oldest first), for the breadcrumbs. */
+  trail: string[];
+  /** Go back to the recipe at this position in the trail. */
+  backTo: (index: number) => void;
+  /** Required data that's missing (see validation.ts). */
+  issues: Issue[];
+  /** Is this required item missing? */
+  missing: (key: IssueKey) => boolean;
+  /** Was it already missing in the import (vs. cleared on this page)? */
+  notImported: (key: IssueKey) => boolean;
+  /** Required items treated as missing from the import, on every recipe (settings). */
+  simulated: IssueKey[];
+  setSimulated: (key: IssueKey, on: boolean) => void;
+  /** Master switch: off shows the real import; the ticked items are kept for later. */
+  simulating: boolean;
+  setSimulating: (on: boolean) => void;
   tab: TabId;
   setTab: (t: TabId) => void;
   settings: Settings;
@@ -56,14 +71,25 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   const [history, setHistory] = useState<string[]>([]);
   const [edits, setEdits] = useState<Record<string, Recipe>>({});
   const [tab, setTab] = useState<TabId>('kitchen');
-  const [settings, setSettingsState] = useState<Settings>({ highlight: true, enrichment: true });
+  const [settings, setSettingsState] = useState<Settings>({ highlight: true });
   const [saving, setSaving] = useState(false);
   const [snack, setSnack] = useState<Snack | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const snackId = useRef(0);
 
   const imported = IMPORTED.get(selectedId)!;
-  const recipe = useMemo(() => edits[selectedId] ?? fromImport(imported), [edits, selectedId, imported]);
+  const [simulated, setSimulatedState] = useState<IssueKey[]>([]);
+  const [simulating, setSimulatingState] = useState(false);
+  const active = useMemo(() => (simulating ? simulated : []), [simulating, simulated]);
+  // The recipe as imported, with the simulated items left out (as if the sheet had them empty).
+  const baseOf = useCallback(
+    (id: string) => active.reduce((r, k) => blankItem(r, k), fromImport(IMPORTED.get(id)!)),
+    [active],
+  );
+  const base = useMemo(() => baseOf(selectedId), [baseOf, selectedId]);
+  const recipe = edits[selectedId] ?? base;
+  const issues = useMemo(() => validate(recipe), [recipe]);
+  const importIssues = useMemo(() => new Set(validate(base).map((i) => i.key)), [base]);
 
   // Keep the URL in step with the selected recipe (shareable, survives reload).
   useEffect(() => {
@@ -80,18 +106,15 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   const mutate = useCallback(
     (fn: (r: Recipe) => Recipe) => {
       setEdits((all) => {
-        const current = all[selectedId] ?? fromImport(IMPORTED.get(selectedId)!);
+        const current = all[selectedId] ?? baseOf(selectedId);
         return { ...all, [selectedId]: fn(current) };
       });
       touch();
     },
-    [selectedId, touch],
+    [selectedId, touch, baseOf],
   );
 
-  const set = useCallback<Store['set']>(
-    (key, value) => mutate((r) => ({ ...r, [key]: { value, source: 'user' } })),
-    [mutate],
-  );
+  const set = useCallback<Store['set']>((key, value) => mutate((r) => ({ ...r, [key]: { value, source: 'user' } })), [mutate]);
 
   const select = useCallback(
     (id: string, opts?: { push?: boolean }) => {
@@ -113,6 +136,32 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       }
     : null;
 
+  const backTo = (index: number) => {
+    const id = history[index];
+    if (!id) return;
+    setHistory((h) => h.slice(0, index));
+    setSelectedId(id);
+    setSnack(null);
+    window.scrollTo({ top: 0 });
+  };
+
+  // Turning an item on blanks it in recipes already edited too; off puts the imported value back.
+  const applyToEdits = (keys: IssueKey[], on: boolean) =>
+    setEdits((all) =>
+      Object.fromEntries(
+        Object.entries(all).map(([id, r]) => [id, keys.reduce((acc, k) => (on ? blankItem(acc, k) : restoreItem(acc, fromImport(IMPORTED.get(id)!), k)), r)]),
+      ),
+    );
+  const setSimulated = (key: IssueKey, on: boolean) => {
+    setSimulatedState((cur) => (on ? [...cur.filter((k) => k !== key), key] : cur.filter((k) => k !== key)));
+    if (simulating) applyToEdits([key], on);
+  };
+  const setSimulating = (on: boolean) => {
+    if (on === simulating) return;
+    setSimulatingState(on);
+    applyToEdits(simulated, on);
+  };
+
   const showSnack = useCallback((message: string, undo?: () => void) => {
     setSnack({ id: ++snackId.current, message, undo });
   }, []);
@@ -123,6 +172,15 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     selectedId,
     select,
     back,
+    trail: history,
+    backTo,
+    issues,
+    missing: (key) => issues.some((i) => i.key === key),
+    notImported: (key) => importIssues.has(key),
+    simulated,
+    setSimulated,
+    simulating,
+    setSimulating,
     tab,
     setTab,
     settings,
@@ -152,21 +210,15 @@ export function useRecipeStore(): Store {
   return s;
 }
 
-/**
- * How a field shows on the page under the current settings:
- * with enrichment off, CafeOps values aren't there yet.
- */
+/** How a field shows on the page: whether it's CafeOps' and highlighted. */
 export function useFieldView() {
   const { settings } = useRecipeStore();
   return {
-    shown<T>(f: Field<T>, empty: T): T {
-      return f.source === 'cafeops' && !settings.enrichment ? empty : f.value;
-    },
     isCafeOps(f: Field<unknown>): boolean {
-      return f.source === 'cafeops' && settings.enrichment;
+      return f.source === 'cafeops';
     },
     highlighted(f: Field<unknown>): boolean {
-      return f.source === 'cafeops' && settings.enrichment && settings.highlight;
+      return f.source === 'cafeops' && settings.highlight;
     },
   };
 }

@@ -8,12 +8,14 @@ import { InlineField } from '../components/InlineField';
 import { InputChip } from '../components/Chips';
 import { MenuSelect } from '../components/MenuSelect';
 import { AutosaveStatus } from '../components/Feedback';
-import { BOOK, RECIPE_LIST, useFieldView, useRecipeStore } from './store';
+import { ReviewBadge } from '../components/Validation';
+import { BOOK, IMPORTED, RECIPE_LIST, useFieldView, useRecipeStore } from './store';
 
 const MEAL_PERIODS = ['Breakfast', 'Lunch', 'Dinner', 'All day'];
 
 export function RecipeHeader() {
-  const { recipe, imported, set, back, tab, setTab, settings, setSettings, saving, edited, showSnack, selectedId, select } = useRecipeStore();
+  const { recipe, imported, set, back, tab, setTab, settings, setSettings, saving, edited, showSnack, selectedId, select, issues, missing } = useRecipeStore();
+  const tabHasIssues = (t: 'kitchen' | 'googler') => issues.some((i) => i.tab === t);
   const deleteDialog = useMdEvent<MdDialog>('close', (el) => {
     if (el.returnValue !== 'delete') return;
     // Prototype: nothing is removed; go to the next recipe in the list.
@@ -49,15 +51,22 @@ export function RecipeHeader() {
         >
           <md-icon>{back ? 'arrow_back' : 'close'}</md-icon>
         </md-filled-tonal-icon-button>
-        <InlineField
-          wrap
-          value={recipe.title.value}
-          onChange={(v) => set('title', v)}
-          label="Recipe title"
-          type="md-typescale-headline-small"
-          className="title-field"
-          invalid={!recipe.title.value.trim()}
-        />
+        <div className="header-title">
+          <Breadcrumbs />
+          <div className="title-row" data-issue="title">
+            {issues.length ? <ReviewBadge count={issues.length} /> : null}
+            <InlineField
+              wrap
+              value={recipe.title.value}
+              onChange={(v) => set('title', v)}
+              label="Recipe title"
+              placeholder="Missing title"
+              type="md-typescale-headline-small"
+              className="title-field"
+              invalid={!recipe.title.value.trim()}
+            />
+          </div>
+        </div>
         <div className="header-icons">
           <AutosaveStatus saving={saving} edited={edited} />
           {tab === 'googler' ? (
@@ -85,9 +94,7 @@ export function RecipeHeader() {
               “{recipe.title.value || 'Untitled recipe'}” will be removed from CafeOps, along with its dish page and any edits. This can’t be undone.
             </div>
             <div slot="actions">
-              <md-text-button onClick={() => deleteDialog.current?.close('cancel')}>
-                Cancel
-              </md-text-button>
+              <md-text-button onClick={() => deleteDialog.current?.close('cancel')}>Cancel</md-text-button>
               <md-filled-button class="danger" onClick={() => deleteDialog.current?.close('delete')}>
                 Delete
               </md-filled-button>
@@ -96,35 +103,83 @@ export function RecipeHeader() {
         </div>
         <div className="header-meta">
           <div className="header-chips">
-            <InputChip value={recipe.concept.value} onChange={(v) => set('concept', v)} label="Concept / program" placeholder="Concept" />
+            <InputChip
+              value={recipe.concept.value}
+              onChange={(v) => set('concept', v)}
+              label="Concept / program"
+              placeholder={missing('concept') ? 'Add concept' : 'Concept'}
+              tone={missing('concept') ? 'missing' : 'neutral'}
+            />
             <MenuSelect
               variant="chip"
-              tone={highlighted(recipe.mealPeriod) ? 'cafeops' : 'neutral'}
+              tone={missing('mealPeriod') ? 'missing' : highlighted(recipe.mealPeriod) ? 'cafeops' : 'neutral'}
               value={recipe.mealPeriod.value}
               options={MEAL_PERIODS}
               onChange={(v) => set('mealPeriod', v)}
               label="Meal period"
-              placeholder="Meal period"
+              placeholder={missing('mealPeriod') ? 'Add meal period' : 'Meal period'}
             />
           </div>
           <p className="source md-typescale-body-small">
             Source: <span className="source-link">{BOOK.source.replace(/\.xlsx$/i, '')}</span> · tab “{imported.tab.trim()}” · Imported{' '}
             {imported_at.toLocaleDateString('en-GB').replace(/\//g, '.')} •{' '}
-            {imported_at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+            {imported_at.toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+            })}
           </p>
         </div>
       </div>
       <div className="header-bottom">
         <md-tabs ref={tabsRef} activeTabIndex={tab === 'googler' ? 1 : 0} aria-label="Recipe views">
-          <md-primary-tab>Kitchen</md-primary-tab>
-          <md-primary-tab>Googler</md-primary-tab>
+          <md-primary-tab aria-label={tabHasIssues('kitchen') ? 'Kitchen, has missing data' : undefined}>
+            <span className="tab-label">
+              Kitchen
+              {tabHasIssues('kitchen') ? <span className="tab-dot" aria-hidden="true" /> : null}
+            </span>
+          </md-primary-tab>
+          <md-primary-tab aria-label={tabHasIssues('googler') ? 'Googler, has missing data' : undefined}>
+            <span className="tab-label">
+              Googler
+              {tabHasIssues('googler') ? <span className="tab-dot" aria-hidden="true" /> : null}
+            </span>
+          </md-primary-tab>
         </md-tabs>
         <label className="highlight-switch md-typescale-body-medium">
           <md-icon aria-hidden="true">info</md-icon>
           Highlight content added by CafeOps
-          <md-switch ref={switchRef} selected={settings.highlight} disabled={!settings.enrichment} icons showOnlySelectedIcon class="cafeops-switch" />
+          <md-switch ref={switchRef} selected={settings.highlight} icons showOnlySelectedIcon class="cafeops-switch" />
         </label>
       </div>
     </header>
+  );
+}
+
+/**
+ * Where this recipe sits: the recipes opened on the way here, or, for a
+ * sub-recipe opened directly, the recipe that uses it. Each crumb goes back.
+ */
+function Breadcrumbs() {
+  const { trail, backTo, select, imported, recipe } = useRecipeStore();
+  const crumbs = trail.length ? trail.map((id, i) => ({ id, go: () => backTo(i) })) : imported.usedIn.slice(0, 1).map((id) => ({ id, go: () => select(id) }));
+  if (!crumbs.length) return null;
+  return (
+    <nav className="breadcrumbs md-typescale-body-medium" aria-label="Breadcrumb">
+      <ol>
+        {crumbs.map(({ id, go }) => (
+          <li key={id}>
+            <button type="button" className="crumb" onClick={go} title={IMPORTED.get(id)?.title}>
+              {IMPORTED.get(id)?.title ?? id}
+            </button>
+            <span className="crumb-sep" aria-hidden="true">
+              /
+            </span>
+          </li>
+        ))}
+        <li aria-current="page" className="crumb-current">
+          {recipe.title.value || 'Untitled recipe'}
+        </li>
+      </ol>
+    </nav>
   );
 }
