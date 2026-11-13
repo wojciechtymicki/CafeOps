@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; margin: 16px; color: #1b1b17; }
+  p { margin: 0 0 12px; }
+  a, button { font: inherit; }
+  .err { color: #bb1916; }
+</style>
+<p id="status">Reading variables…</p>
+<p><a id="download" hidden>Download again</a></p>
+<button id="close" hidden>Close</button>
+<script>
+  const status = document.getElementById('status');
+  const link = document.getElementById('download');
+  const close = document.getElementById('close');
+  close.onclick = () => parent.postMessage({ pluginMessage: 'close' }, '*');
+  onmessage = (e) => {
+    const msg = e.data.pluginMessage;
+    if (!msg) return;
+    close.hidden = false;
+    if (msg.type === 'error') {
+      status.className = 'err';
+      status.textContent = 'Export failed: ' + msg.message;
+      return;
+    }
+    const c = msg.counts;
+    status.textContent = `Exported ${c.variables} variables in ${c.collections} collections, ` +
+      `${c.textStyles} text styles and ${c.effectStyles} effect styles.`;
+    link.href = URL.createObjectURL(new Blob([msg.json], { type: 'application/json' }));
+    link.download = msg.filename;
+    link.textContent = 'Download ' + msg.filename + ' again';
+    link.hidden = false;
+    link.click();
+  };
+</script>
