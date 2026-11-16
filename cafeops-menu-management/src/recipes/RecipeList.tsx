@@ -105,8 +105,8 @@ export function RecipeList() {
     });
 
   const counts = { all: rows.length, new: rows.length - review.length, review: review.length };
-  // The top block is pinned; scrolling folds the banner (56px) and the title row (96 → 20px) away (Figma 522:31378)
-  const top = useCollapseOnScroll<HTMLDivElement>(review.length ? 132 : 76);
+  // The top block is pinned; scrolling folds the banner and the title row away (Figma 522:31378)
+  const top = useCollapseOnScroll<HTMLDivElement>(review.length ? 148 : 92);
   const cols = (
     <colgroup>
       <col style={{ width: 56 }} />
@@ -254,27 +254,36 @@ export function RecipeList() {
             ) : null}
           </tbody>
         </table>
-        <div className="list-footer md-typescale-body-small">
-          <span>Rows per page</span>
-          <span className="page-size">
-            <button id="page-size" type="button" className="page-size-btn" aria-haspopup="menu" aria-expanded={sizeOpen} onClick={() => setSizeOpen((o) => !o)}>
-              {pageSize}
-              <md-icon aria-hidden="true">arrow_drop_down</md-icon>
-            </button>
-            <md-menu ref={sizeMenu} anchor="page-size" open={sizeOpen} positioning="popover" quick>
-              {PAGE_SIZES.map((n) => (
-                <md-menu-item
-                  key={n}
-                  selected={n === pageSize}
-                  onClick={() => {
-                    setPageSize(n);
-                    setSizeOpen(false);
-                  }}
-                >
-                  <div slot="headline">{n}</div>
-                </md-menu-item>
-              ))}
-            </md-menu>
+        <div className="list-footer md-typescale-body-medium">
+          <span className="rows-per-page">
+            <span>Rows per page</span>
+            <span className="page-size">
+              <button
+                id="page-size"
+                type="button"
+                className="page-size-btn md-typescale-body-large"
+                aria-haspopup="menu"
+                aria-expanded={sizeOpen}
+                onClick={() => setSizeOpen((o) => !o)}
+              >
+                {pageSize}
+                <md-icon aria-hidden="true">arrow_drop_down</md-icon>
+              </button>
+              <md-menu ref={sizeMenu} anchor="page-size" open={sizeOpen} positioning="popover" quick>
+                {PAGE_SIZES.map((n) => (
+                  <md-menu-item
+                    key={n}
+                    selected={n === pageSize}
+                    onClick={() => {
+                      setPageSize(n);
+                      setSizeOpen(false);
+                    }}
+                  >
+                    <div slot="headline">{n}</div>
+                  </md-menu-item>
+                ))}
+              </md-menu>
+            </span>
           </span>
           <span className="page-range">
             {shown.length ? `${current * pageSize + 1}–${Math.min(shown.length, (current + 1) * pageSize)} of ${shown.length}` : '0 of 0'}

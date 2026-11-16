@@ -7,7 +7,8 @@
   display: flex;
   min-height: 100vh;
   min-width: 1100px;
-  background: var(--md-sys-color-surface-container);
+  /* Page behind the cards and the list (Figma 522:33154) */
+  background: var(--md-sys-color-surface-container-low);
 }
 
 .recipe-page {

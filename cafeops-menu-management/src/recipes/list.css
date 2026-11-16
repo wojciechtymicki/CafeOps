@@ -1,9 +1,5 @@
 /* Recipe list (Figma 150:11086). Every value is a design token. */
 
-.app-shell.on-list {
-  background: var(--md-sys-color-surface);
-}
-
 /* ---------- navigation rail (96px) ---------- */
 
 .nav-rail {
@@ -156,6 +152,9 @@
   height: 96px;
   box-sizing: border-box;
   padding: var(--md-sys-measurement-space300);
+  /* A white bar with a divider (Figma 522:28707) */
+  background: var(--md-sys-color-surface);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .list-head h1 {
@@ -166,6 +165,7 @@
 /* ---------- filters and search ---------- */
 
 .list-tools {
+  margin-top: var(--md-sys-measurement-space200);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -280,24 +280,24 @@
 
 /*
  * Pinned top block: banner, title row, filters and the column headings.
- * Over the first 132px of scroll (76 without a banner) --collapse goes 0 → 1:
- * the banner folds away (56 → 0) and the title row shrinks to its 20px top
- * padding (96 → 20), leaving the filters 20px from the top and the headings
- * 24px under them (Figma 522:31378). What the block loses it adds back as
- * bottom margin, so the rows scroll 1:1 without jumping.
+ * Over the first 148px of scroll (92 without a banner) --collapse goes 0 → 1:
+ * the banner folds away (56 → 0), the title row folds away (96 → 0) and the
+ * 16px gap above the filters grows to 20px, leaving the filters 20px from
+ * the top and the headings 24px under them (Figma 522:31378). What the block
+ * loses it adds back as bottom margin, so the rows scroll 1:1 without jumping.
  */
 .list-top {
   --collapse: 0;
-  --lost: 76px;
+  --lost: 92px;
   position: sticky;
   top: 0;
   z-index: 3;
   margin-bottom: calc(var(--lost) * var(--collapse));
-  background: var(--md-sys-color-surface);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 .list-top.has-banner {
-  --lost: 132px;
+  --lost: 148px;
 }
 
 .list-top .list-banner {
@@ -308,9 +308,14 @@
 }
 
 .list-top .list-head {
-  height: calc(96px - 76px * var(--collapse));
+  height: calc(96px * (1 - var(--collapse)));
   padding-block: calc(var(--md-sys-measurement-space300) * (1 - var(--collapse)));
+  border-bottom-width: calc(1px * (1 - var(--collapse)));
   overflow: hidden;
+}
+
+.list-top .list-tools {
+  margin-top: calc(var(--md-sys-measurement-space200) + 4px * var(--collapse));
 }
 
 .list-top .list-head > * {
@@ -365,7 +370,7 @@
 
 .list-table thead tr {
   height: 56px;
-  background: var(--md-sys-color-surface-container-low);
+  background: var(--md-sys-color-surface-container);
 }
 
 .list-table th,
@@ -480,30 +485,38 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--md-sys-measurement-space300);
+  gap: 40px;
   height: 52px;
-  padding: 0 var(--md-sys-measurement-space100) 0 var(--md-sys-measurement-space200);
+  padding: 0 var(--md-sys-measurement-space50) 0 var(--md-sys-measurement-space200);
+  background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface-variant);
+}
+
+.rows-per-page {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
 }
 
 .page-size {
   position: relative;
-  margin-left: calc(-1 * var(--md-sys-measurement-space200));
 }
 
 .page-size-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--md-sys-measurement-space50);
-  height: 32px;
-  padding: 0 var(--md-sys-measurement-space50) 0 var(--md-sys-measurement-space100);
-  border: 0;
-  border-radius: var(--md-sys-shape-corner-small);
+  justify-content: space-between;
+  gap: var(--md-sys-measurement-space100);
+  height: 36px;
+  min-width: 86px;
+  box-sizing: border-box;
+  padding: 0 var(--md-sys-measurement-space150) 0 var(--md-sys-measurement-space200);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-extra-small);
   background: none;
   color: var(--md-sys-color-on-surface);
-  font: inherit;
   cursor: pointer;
-  --md-icon-size: 20px;
+  --md-icon-size: 24px;
 }
 
 .page-size-btn:hover {
@@ -512,6 +525,11 @@
 
 .page-buttons {
   display: flex;
+}
+
+/* 48px targets like the design (the M3 icon button is 40px) */
+.page-buttons md-icon-button {
+  margin: 4px;
 }
 
 /* Row checkboxes appear on hover, focus, or once anything is selected (Figma rows show an empty cell) */
