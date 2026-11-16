@@ -129,14 +129,24 @@
 }
 
 /*
- * Scrolling folds the chips and source line away (--collapse 0 → 1, set by
- * RecipeHeader over the first 48px). What the header loses in height it adds
- * back as bottom margin, so the page below scrolls 1:1 and nothing jumps.
- * 48px = chips row 28 + gap 8 + tab-row spacing 24 → 12.
+ * Scrolling turns the full header (Figma 246:17501) into the compact one
+ * (Figma 511:10537 / 511:10538): --collapse goes 0 → 1, set by RecipeHeader
+ * over the first 68px of scroll. Every size below goes from its full value
+ * to its compact value. What the header loses in height it adds back as
+ * bottom margin, so the page below scrolls 1:1 and nothing jumps.
+ *   lost = top padding 24 → 12 (12) + chips row 28 + gap 8
+ *        + space above the tabs 24 → 4 (20) = 68px
+ *        + error bar 72 → 56 (16) when there is one
  */
 .recipe-header {
   --collapse: 0;
-  margin-bottom: calc(48px * var(--collapse));
+  --bar-lost: 0px;
+  padding-top: calc(var(--md-sys-measurement-space300) - 12px * var(--collapse));
+  margin-bottom: calc((68px + var(--bar-lost)) * var(--collapse));
+}
+
+.recipe-header.has-errors {
+  --bar-lost: 16px;
 }
 
 .recipe-header .header-top {
@@ -150,7 +160,27 @@
 }
 
 .recipe-header .header-bottom {
-  margin-top: calc(var(--md-sys-measurement-space300) - 12px * var(--collapse));
+  margin-top: calc(var(--md-sys-measurement-space300) - 20px * var(--collapse));
+}
+
+/* Back button: 48px tonal → 32px (XSmall) inside the same 48px slot */
+.recipe-header .header-back {
+  --md-filled-tonal-icon-button-container-width: calc(48px - 16px * var(--collapse));
+  --md-filled-tonal-icon-button-container-height: calc(48px - 16px * var(--collapse));
+  --md-filled-tonal-icon-button-icon-size: calc(24px - 4px * var(--collapse));
+  margin: calc(8px * var(--collapse));
+}
+
+/* Title: headline small 24/32 → 22/28 */
+.recipe-header .title-row .inl {
+  font-size: calc(24px - 2px * var(--collapse));
+  line-height: calc(32px - 4px * var(--collapse));
+}
+
+/* Error bar: 72px → 56px (padding 12 → 4 around the 48px row) */
+.recipe-header .error-bar-inner {
+  min-height: calc(72px - 16px * var(--collapse));
+  padding-block: calc(12px - 8px * var(--collapse));
 }
 
 /* Fully folded: keep the hidden chips out of the tab order */
@@ -191,7 +221,11 @@
 
 .error-bar p {
   flex: 1;
+  min-width: 0;
   margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: var(--md-sys-measurement-space100) 48px var(--md-sys-measurement-space100) var(--md-sys-measurement-space100);
 }
 
@@ -1402,4 +1436,22 @@ md-outlined-button.missing-btn {
 
 .header-chips .tag-input:not(:hover, :focus-within) {
   padding-right: var(--md-sys-measurement-space100);
+}
+
+/* Red dot after a tab's label while that tab has missing data (Figma tab badge) */
+.tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+}
+
+.tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-error);
+}
+
+.error-count {
+  cursor: help;
 }

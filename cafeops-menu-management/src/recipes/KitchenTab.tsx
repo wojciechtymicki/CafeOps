@@ -399,12 +399,11 @@ function ProcedureCard() {
           {error === 'Not imported' ? "We couldn't find the procedure on the original recipe card. " : ''}
           Add the steps the kitchen follows to finish {error === 'Not imported' ? 'the import' : 'reviewing this recipe'}.
         </EmptyError>
-      ) : (
-        <md-text-button class="add-btn" onClick={() => insertAfter(steps.at(-1)?.uid ?? null)}>
-          <md-icon slot="icon">add</md-icon>
-          Add step
-        </md-text-button>
-      )}
+      ) : null}
+      <md-text-button class="add-btn" onClick={() => insertAfter(steps.at(-1)?.uid ?? null)}>
+        <md-icon slot="icon">add</md-icon>
+        Add step
+      </md-text-button>
       <div className="tiles">
         <StatTile label="Yield" issue={missing('yield') && 'yield'}>
           <AddWhenEmpty empty={missing('yield')} label="yield">

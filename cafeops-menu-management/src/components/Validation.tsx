@@ -6,13 +6,21 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /**
  * Sticky error bar under the recipe tabs (Figma 510:9761): how many required
- * items are missing, which ones, and ‹ › to step through them.
+ * items are missing and ‹ › to step through them. The message is short enough
+ * for one line; the count's tooltip names the items.
  */
-export function ErrorBar({ count, children, onPrev, onNext }: { count: number; children: ReactNode; onPrev: () => void; onNext: () => void }) {
+export function ErrorBar({ count, missing, children, onPrev, onNext }: {
+  count: number;
+  /** "ingredients, yield and meal period": on hover of the count, and for screen readers. */
+  missing: string;
+  children: ReactNode;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
   return (
     <div className="error-bar" role="status">
       <div className="error-bar-inner">
-        <span className="error-count md-typescale-body-medium" aria-label={`${count} missing`}>
+        <span className="error-count md-typescale-body-medium" title={`Missing: ${missing}`} aria-label={`${count} missing: ${missing}`}>
           {count}
         </span>
         <p className="md-typescale-body-medium">{children}</p>
@@ -66,7 +74,6 @@ export function EmptyError({ title, children, action, onAction }: { title: strin
       <p className="md-typescale-emphasized-body-medium">{title}</p>
       <p className="md-typescale-body-medium muted">{children}</p>
       <md-outlined-button class="missing-btn" onClick={onAction}>
-        <md-icon slot="icon">add</md-icon>
         {action}
       </md-outlined-button>
     </div>

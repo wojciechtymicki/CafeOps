@@ -133,8 +133,18 @@ export function RecipeHeader() {
       </div>
       <div className="header-bottom">
         <md-tabs ref={tabsRef} activeTabIndex={tab === 'googler' ? 1 : 0} aria-label="Recipe views">
-          <md-primary-tab>Kitchen</md-primary-tab>
-          <md-primary-tab>Googler</md-primary-tab>
+          {(['kitchen', 'googler'] as const).map((t) => {
+            const gaps = issues.some((i) => i.tab === t);
+            const name = t === 'kitchen' ? 'Kitchen' : 'Googler';
+            return (
+              <md-primary-tab key={t} aria-label={gaps ? `${name}, has missing data` : undefined}>
+                <span className="tab-label">
+                  {name}
+                  {gaps ? <span className="tab-dot" aria-hidden="true" /> : null}
+                </span>
+              </md-primary-tab>
+            );
+          })}
         </md-tabs>
         <label className="highlight-switch md-typescale-label-small">
           <md-icon aria-hidden="true">info</md-icon>
@@ -143,8 +153,8 @@ export function RecipeHeader() {
         </label>
       </div>
       {issues.length ? (
-        <ErrorBar count={issues.length} onPrev={() => step(-1)} onNext={() => step(1)}>
-          Some required items {issues.every((x) => notImported(x.key)) ? "weren't imported" : 'are missing'}: {listNames(issues)}. Add them to finish reviewing this recipe.
+        <ErrorBar count={issues.length} missing={listNames(issues)} onPrev={() => step(-1)} onNext={() => step(1)}>
+          Some required items {issues.every((x) => notImported(x.key)) ? "weren't imported" : 'are missing'}. Use the arrows to find and add each one.
         </ErrorBar>
       ) : null}
     </header>
@@ -181,11 +191,11 @@ function Breadcrumbs() {
 }
 
 /**
- * The header stays pinned; over the first 48px of scroll it folds the chips
- * and source line away (Figma 510:9548), following the scroll position. The
+ * The header stays pinned; over the first 68px of scroll it turns into the
+ * compact header (Figma 511:10537), following the scroll position. The
  * header sets --collapse (0 = full, 1 = compact) and the CSS does the rest.
  */
-const COLLAPSE_DISTANCE = 48;
+const COLLAPSE_DISTANCE = 68;
 function useCollapseOnScroll() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
