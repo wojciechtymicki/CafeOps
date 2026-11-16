@@ -34,10 +34,9 @@ export function Snackbar({ id, message, actionLabel = 'Undo', onAction, onClose 
 }
 
 /** "Saving…" → "All changes saved" (simulated autosave). */
-export function AutosaveStatus({ saving, edited }: { saving: boolean; edited: boolean }) {
-  if (!edited && !saving) return null;
+export function AutosaveStatus({ saving }: { saving: boolean; edited?: boolean }) {
   return (
-    <span className="autosave md-typescale-body-small" role="status">
+    <span className="autosave md-typescale-label-small" role="status">
       <md-icon aria-hidden="true">{saving ? 'sync' : 'cloud_done'}</md-icon>
       {saving ? 'Saving…' : 'All changes saved'}
     </span>

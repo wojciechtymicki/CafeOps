@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MdDialog } from '@material/web/dialog/dialog.js';
 import type { MdMenu } from '@material/web/menu/menu.js';
 import type { MdSwitch } from '@material/web/switch/switch.js';
@@ -8,14 +8,14 @@ import { InlineField } from '../components/InlineField';
 import { InputChip } from '../components/Chips';
 import { MenuSelect } from '../components/MenuSelect';
 import { AutosaveStatus } from '../components/Feedback';
-import { ReviewBadge } from '../components/Validation';
+import { ErrorBar } from '../components/Validation';
 import { BOOK, IMPORTED, RECIPE_LIST, useFieldView, useRecipeStore } from './store';
+import { listNames } from './validation';
 
 const MEAL_PERIODS = ['Breakfast', 'Lunch', 'Dinner', 'All day'];
 
 export function RecipeHeader() {
-  const { recipe, imported, set, back, tab, setTab, settings, setSettings, saving, edited, showSnack, selectedId, select, issues, missing } = useRecipeStore();
-  const tabHasIssues = (t: 'kitchen' | 'googler') => issues.some((i) => i.tab === t);
+  const { recipe, imported, set, back, tab, setTab, settings, setSettings, saving, edited, showSnack, selectedId, select, issues, missing, notImported } = useRecipeStore();
   const deleteDialog = useMdEvent<MdDialog>('close', (el) => {
     if (el.returnValue !== 'delete') return;
     // Prototype: nothing is removed; go to the next recipe in the list.
@@ -39,9 +39,11 @@ export function RecipeHeader() {
   const tabsRef = useMdEvent<MdTabs>('change', (el) => setTab(el.activeTabIndex === 1 ? 'googler' : 'kitchen'));
   const switchRef = useMdEvent<MdSwitch>('change', (el) => setSettings({ highlight: el.selected }));
   const imported_at = new Date(BOOK.importedAt);
+  const headerRef = useCollapseOnScroll();
+  const step = useIssueStepper();
 
   return (
-    <header className="recipe-header">
+    <header ref={headerRef} className={`recipe-header ${issues.length ? 'has-errors' : ''}`}>
       <div className="header-top">
         <md-filled-tonal-icon-button
           class="header-back"
@@ -54,7 +56,6 @@ export function RecipeHeader() {
         <div className="header-title">
           <Breadcrumbs />
           <div className="title-row" data-issue="title">
-            {issues.length ? <ReviewBadge count={issues.length} /> : null}
             <InlineField
               wrap
               value={recipe.title.value}
@@ -120,7 +121,7 @@ export function RecipeHeader() {
               placeholder={missing('mealPeriod') ? 'Add meal period' : 'Meal period'}
             />
           </div>
-          <p className="source md-typescale-body-small">
+          <p className="source md-typescale-label-small">
             Source: <span className="source-link">{BOOK.source.replace(/\.xlsx$/i, '')}</span> · tab “{imported.tab.trim()}” · Imported{' '}
             {imported_at.toLocaleDateString('en-GB').replace(/\//g, '.')} •{' '}
             {imported_at.toLocaleTimeString('en-US', {
@@ -132,25 +133,20 @@ export function RecipeHeader() {
       </div>
       <div className="header-bottom">
         <md-tabs ref={tabsRef} activeTabIndex={tab === 'googler' ? 1 : 0} aria-label="Recipe views">
-          <md-primary-tab aria-label={tabHasIssues('kitchen') ? 'Kitchen, has missing data' : undefined}>
-            <span className="tab-label">
-              Kitchen
-              {tabHasIssues('kitchen') ? <span className="tab-dot" aria-hidden="true" /> : null}
-            </span>
-          </md-primary-tab>
-          <md-primary-tab aria-label={tabHasIssues('googler') ? 'Googler, has missing data' : undefined}>
-            <span className="tab-label">
-              Googler
-              {tabHasIssues('googler') ? <span className="tab-dot" aria-hidden="true" /> : null}
-            </span>
-          </md-primary-tab>
+          <md-primary-tab>Kitchen</md-primary-tab>
+          <md-primary-tab>Googler</md-primary-tab>
         </md-tabs>
-        <label className="highlight-switch md-typescale-body-medium">
+        <label className="highlight-switch md-typescale-label-small">
           <md-icon aria-hidden="true">info</md-icon>
-          Highlight content added by CafeOps
+          Highlight CafeOps rules
           <md-switch ref={switchRef} selected={settings.highlight} icons showOnlySelectedIcon class="cafeops-switch" />
         </label>
       </div>
+      {issues.length ? (
+        <ErrorBar count={issues.length} onPrev={() => step(-1)} onNext={() => step(1)}>
+          Some required items {issues.every((x) => notImported(x.key)) ? "weren't imported" : 'are missing'}: {listNames(issues)}. Add them to finish reviewing this recipe.
+        </ErrorBar>
+      ) : null}
     </header>
   );
 }
@@ -182,4 +178,60 @@ function Breadcrumbs() {
       </ol>
     </nav>
   );
+}
+
+/**
+ * The header stays pinned; over the first 48px of scroll it folds the chips
+ * and source line away (Figma 510:9548), following the scroll position. The
+ * header sets --collapse (0 = full, 1 = compact) and the CSS does the rest.
+ */
+const COLLAPSE_DISTANCE = 48;
+function useCollapseOnScroll() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const el = ref.current;
+      if (!el) return;
+      const p = Math.min(1, Math.max(0, window.scrollY / COLLAPSE_DISTANCE));
+      el.style.setProperty('--collapse', String(p));
+      el.classList.toggle('compact', p >= 1);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return ref;
+}
+
+/**
+ * ‹ › in the error bar: go to the previous or next missing item, switching
+ * tab when it's on the other one, scroll it to the middle of the screen,
+ * flash it and put the cursor in it.
+ */
+function useIssueStepper() {
+  const { issues, setTab } = useRecipeStore();
+  const at = useRef(-1);
+  return (dir: 1 | -1) => {
+    if (!issues.length) return;
+    at.current = (((at.current + dir) % issues.length) + issues.length) % issues.length;
+    const issue = issues[at.current];
+    setTab(issue.tab);
+    window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-issue="${issue.key}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.remove('issue-flash');
+      void el.offsetWidth;
+      el.classList.add('issue-flash');
+      el.querySelector<HTMLElement>('button.add-missing, input, textarea, button.tag-dd, md-assist-chip, md-outlined-button')?.focus({ preventScroll: true });
+    }, 60);
+  };
 }

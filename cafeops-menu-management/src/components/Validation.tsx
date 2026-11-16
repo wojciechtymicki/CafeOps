@@ -4,24 +4,25 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-/** "Requires review [2]": before the recipe title while items are missing. */
-export function ReviewBadge({ count }: { count: number }) {
+/**
+ * Sticky error bar under the recipe tabs (Figma 510:9761): how many required
+ * items are missing, which ones, and ‹ › to step through them.
+ */
+export function ErrorBar({ count, children, onPrev, onNext }: { count: number; children: ReactNode; onPrev: () => void; onNext: () => void }) {
   return (
-    <span className="review-badge md-typescale-body-medium" role="status">
-      Requires review
-      <span className="review-count" aria-label={`${count} missing`}>
-        {count}
-      </span>
-    </span>
-  );
-}
-
-/** Error banner above the cards: what's missing. */
-export function ErrorBanner({ children }: { children: ReactNode }) {
-  return (
-    <div className="error-banner" role="alert">
-      <md-icon aria-hidden="true">error</md-icon>
-      <p className="md-typescale-body-medium">{children}</p>
+    <div className="error-bar" role="status">
+      <div className="error-bar-inner">
+        <span className="error-count md-typescale-body-medium" aria-label={`${count} missing`}>
+          {count}
+        </span>
+        <p className="md-typescale-body-medium">{children}</p>
+        <button type="button" className="error-step" aria-label="Previous missing item" title="Previous missing item" onClick={onPrev}>
+          <md-icon aria-hidden="true">arrow_back_ios_new</md-icon>
+        </button>
+        <button type="button" className="error-step" aria-label="Next missing item" title="Next missing item" onClick={onNext}>
+          <md-icon aria-hidden="true">arrow_forward_ios</md-icon>
+        </button>
+      </div>
     </div>
   );
 }

@@ -119,9 +119,114 @@
 /* ---------- header ---------- */
 
 .recipe-header {
+  /* Pinned to the top of the screen (Figma 510:9548) */
+  position: sticky;
+  top: 0;
+  z-index: 2;
   background: var(--md-sys-color-surface);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
   padding: var(--md-sys-measurement-space300) var(--md-sys-measurement-space300) 0;
+}
+
+/*
+ * Scrolling folds the chips and source line away (--collapse 0 → 1, set by
+ * RecipeHeader over the first 48px). What the header loses in height it adds
+ * back as bottom margin, so the page below scrolls 1:1 and nothing jumps.
+ * 48px = chips row 28 + gap 8 + tab-row spacing 24 → 12.
+ */
+.recipe-header {
+  --collapse: 0;
+  margin-bottom: calc(48px * var(--collapse));
+}
+
+.recipe-header .header-top {
+  row-gap: calc(var(--md-sys-measurement-space100) * (1 - var(--collapse)));
+}
+
+.recipe-header .header-meta {
+  height: calc(28px * (1 - var(--collapse)));
+  overflow: hidden;
+  opacity: calc(1 - var(--collapse) * 1.6);
+}
+
+.recipe-header .header-bottom {
+  margin-top: calc(var(--md-sys-measurement-space300) - 12px * var(--collapse));
+}
+
+/* Fully folded: keep the hidden chips out of the tab order */
+.recipe-header.compact .header-meta {
+  visibility: hidden;
+}
+
+/* Sticky error bar under the tabs (Figma 510:9761) */
+.recipe-header.has-errors {
+  border-bottom: 0;
+}
+
+.error-bar {
+  margin-inline: calc(-1 * var(--md-sys-measurement-space300));
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.error-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space300);
+}
+
+.error-count {
+  flex: none;
+  min-width: 20px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+  text-align: center;
+}
+
+.error-bar p {
+  flex: 1;
+  margin: 0;
+  padding: var(--md-sys-measurement-space100) 48px var(--md-sys-measurement-space100) var(--md-sys-measurement-space100);
+}
+
+.error-step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+  cursor: pointer;
+  --md-icon-size: 14px;
+}
+
+.error-step:hover {
+  background: color-mix(in srgb, var(--md-sys-color-error) 88%, var(--md-sys-color-on-error));
+}
+
+.error-step:focus-visible {
+  outline: 2px solid var(--md-sys-color-error);
+  outline-offset: 2px;
+}
+
+/* The item ‹ › just moved to */
+@keyframes issue-flash {
+  from { box-shadow: 0 0 0 3px var(--md-sys-color-error); }
+  to { box-shadow: 0 0 0 3px transparent; }
+}
+
+.issue-flash {
+  animation: issue-flash 1.2s ease-out;
 }
 
 
@@ -139,7 +244,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: var(--md-sys-measurement-space200);
-  row-gap: var(--md-sys-measurement-space150);
+  /* Chips and source sit 8px under the title row (Figma 246:17501) */
+  row-gap: var(--md-sys-measurement-space100);
   align-items: start;
 }
 
@@ -198,7 +304,6 @@
 /* The title takes the full width of the header */
 .title-field {
   width: calc(100% + 14px);
-  margin-top: 5px;
 }
 
 .header-meta {
@@ -221,12 +326,12 @@
 .header-icons {
   display: flex;
   align-items: center;
-  gap: var(--md-sys-measurement-space50);
+  gap: 0;
 }
 
 .source {
   margin: 0;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface);
   white-space: nowrap;
 }
 
@@ -239,9 +344,14 @@
   display: inline-flex;
   align-items: center;
   gap: var(--md-sys-measurement-space50);
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--md-sys-color-inverse-surface);
   margin-right: var(--md-sys-measurement-space100);
-  --md-icon-size: 18px;
+  white-space: nowrap;
+  --md-icon-size: 16px;
+}
+
+.autosave md-icon {
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .header-bottom {
@@ -249,8 +359,8 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--md-sys-measurement-space300);
-  margin-top: var(--md-sys-measurement-space400);
-  padding-left: 64px;
+  margin-top: var(--md-sys-measurement-space300);
+  padding-left: 36px;
 }
 
 .header-bottom md-tabs {
@@ -260,18 +370,26 @@
 }
 
 .header-bottom md-primary-tab {
-  flex: 0 0 auto;
-  padding-inline: var(--md-sys-measurement-space200);
+  /* Fixed tabs, 111px each (Figma Tabs, 222px) */
+  flex: 0 0 111px;
 }
 
 .highlight-switch {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  gap: var(--md-sys-measurement-space150);
-  padding-bottom: var(--md-sys-measurement-space100);
-  color: var(--md-sys-color-outline);
+  gap: var(--md-sys-measurement-space50);
+  color: var(--md-sys-color-inverse-surface);
   cursor: pointer;
   --md-icon-size: 16px;
+}
+
+.highlight-switch md-icon {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.highlight-switch md-switch {
+  margin-left: var(--md-sys-measurement-space50);
 }
 
 /* ---------- columns and cards ---------- */
@@ -1091,68 +1209,16 @@ md-assist-chip {
 /* ---------- missing required data (Figma 302:3250) ---------- */
 
 .title-row {
+  min-height: 48px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--md-sys-measurement-space150);
 }
 
 .title-row .title-field {
   flex: 1;
   width: auto;
-}
-
-/* "Requires review [2]" */
-.review-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--md-sys-measurement-space100);
-  margin-top: 8px;
-  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space100);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-ref-palette-red50);
-  color: var(--md-ref-palette-neutral100);
-  white-space: nowrap;
-}
-
-.review-count {
-  min-width: 20px;
-  border-radius: var(--md-sys-shape-corner-extra-small);
-  background: var(--md-ref-palette-red30);
-  text-align: center;
-}
-
-/* Red dot after a tab label when that tab has missing data */
-.tab-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: var(--md-sys-measurement-space50);
-  border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-error);
-  vertical-align: middle;
-}
-
-.error-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--md-sys-measurement-space100);
-  min-height: 64px;
-  box-sizing: border-box;
-  margin-bottom: var(--md-sys-measurement-space150);
-  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space200);
-  border-radius: var(--md-sys-shape-corner-extra-large);
-  background: var(--md-sys-color-error-container);
-  color: var(--md-sys-color-on-error-container);
-}
-
-.error-banner > md-icon {
-  flex: none;
-  color: var(--md-sys-color-error);
-}
-
-.error-banner p {
-  flex: 1;
+  max-width: 100%;
   margin: 0;
 }
 
@@ -1315,3 +1381,25 @@ md-outlined-button.missing-btn {
   justify-self: start;
 }
 
+
+/* Header icons: 48px row like the back button; ⋮ is a 48px target */
+.header-icons {
+  min-height: 48px;
+}
+
+#recipe-more {
+  margin: 4px;
+}
+
+/* Concept chip in the header: no × until you point at it or edit it */
+.header-chips .tag-input .tag-remove {
+  display: none;
+}
+
+.header-chips .tag-input:is(:hover, :focus-within) .tag-remove {
+  display: inline-flex;
+}
+
+.header-chips .tag-input:not(:hover, :focus-within) {
+  padding-right: var(--md-sys-measurement-space100);
+}
