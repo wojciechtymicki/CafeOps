@@ -328,11 +328,9 @@
   visibility: hidden;
 }
 
-/* Column headings: the top of the table card */
+/* Column headings: the top of the table card (no outline, Figma 522:28707) */
 .list-head-table {
   margin: var(--md-sys-measurement-space300) var(--md-sys-measurement-space300) 0;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-bottom: 0;
   border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0 0;
   overflow: clip;
   background: var(--md-sys-color-surface);
@@ -341,8 +339,6 @@
 /* Rows and pager: the rest of the table card */
 .list-table-wrap {
   margin: 0 var(--md-sys-measurement-space300) var(--md-sys-measurement-space300);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-top: 0;
   border-radius: 0 0 var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large);
   overflow: clip;
   background: var(--md-sys-color-surface);
@@ -370,13 +366,12 @@
 
 .list-table thead tr {
   height: 56px;
-  background: var(--md-sys-color-surface-container);
+  background: var(--md-sys-color-surface-container-high);
 }
 
 .list-table th,
 .list-table td {
   padding: 0 var(--md-sys-measurement-space200);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -426,12 +421,18 @@
   cursor: pointer;
 }
 
+/* Zebra rows, no dividers: odd rows Surface Container, even rows Surface */
+.list-table tbody tr:nth-child(odd) {
+  background: var(--md-sys-color-surface-container);
+}
+
+/* Hover and selection sit on top of the stripe */
 .list-table tbody tr:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
+  background-image: linear-gradient(color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent), color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent));
 }
 
 .list-table tbody tr.selected {
-  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 60%, transparent);
+  background: var(--md-sys-color-secondary-container);
 }
 
 .row-link {
@@ -456,6 +457,7 @@
   text-align: center;
 }
 
+.list-table tbody tr.empty-row,
 .list-table tbody tr.empty-row:hover {
   background: none;
 }
