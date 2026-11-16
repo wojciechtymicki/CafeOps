@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { MdSwitch } from '@material/web/switch/switch.js';
 import type { MdOutlinedSelect } from '@material/web/select/outlined-select.js';
 import { useMdEvent, useTheme, type ThemeChoice } from '../design-system';
@@ -6,30 +6,46 @@ import { fromImport } from './model';
 import { BOOK, RECIPE_LIST, useRecipeStore } from './store';
 import { REQUIRED, validate, type IssueKey } from './validation';
 
-/** Docked side sheet: controls for what the recipe page shows. */
+/**
+ * Prototype settings: a side sheet next to the rail, opened from the avatar.
+ * For testing only; it isn't part of the app. Esc, ✕ or a click outside
+ * closes it.
+ */
 export function SettingsPanel() {
-  const { selectedId, select, reset, edited, imported } = useRecipeStore();
+  const { selectedId, openRecipe, reset, edited, imported, view, setSettingsOpen } = useRecipeStore();
   const [theme, setTheme] = useTheme();
-  const [open, setOpen] = useState(true);
-  const recipeSelect = useMdEvent<MdOutlinedSelect>('change', (el) => select(el.value));
+  const sheet = useRef<HTMLElement>(null);
+  const close = () => setSettingsOpen(false);
+  const recipeSelect = useMdEvent<MdOutlinedSelect>('change', (el) => openRecipe(el.value));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('md-menu[open], md-outlined-select[open]')) setSettingsOpen(false);
+    };
+    // Outside = not the sheet, not the avatar, and not a menu the sheet opened
+    const onDown = (e: PointerEvent) => {
+      const path = e.composedPath();
+      if (path.some((n) => n === sheet.current || (n instanceof HTMLElement && (n.id === 'nav-avatar' || n.tagName === 'MD-MENU' || n.tagName === 'MD-SELECT-OPTION')))) return;
+      setSettingsOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+    };
+  }, [setSettingsOpen]);
   const themeSelect = useMdEvent<MdOutlinedSelect>('change', (el) => setTheme(el.value as ThemeChoice));
   const subCount = imported.usedIn.length;
 
-  if (!open)
-    return (
-      <aside className="settings collapsed" aria-label="Settings">
-        <md-icon-button aria-label="Open settings" onClick={() => setOpen(true)}>
-          <md-icon>tune</md-icon>
-        </md-icon-button>
-      </aside>
-    );
-
   return (
-    <aside className="settings" aria-label="Settings">
+    <aside ref={sheet} className="settings" aria-label="Prototype settings">
       <div className="settings-head">
-        <h2 className="md-typescale-title-large">Settings</h2>
-        <md-icon-button aria-label="Close settings" onClick={() => setOpen(false)}>
-          <md-icon>left_panel_close</md-icon>
+        <div>
+          <h2 className="md-typescale-title-large">Prototype settings</h2>
+          <p className="md-typescale-body-small muted">For testing; not part of the app.</p>
+        </div>
+        <md-icon-button aria-label="Close settings" onClick={close}>
+          <md-icon>close</md-icon>
         </md-icon-button>
       </div>
 
@@ -58,16 +74,20 @@ export function SettingsPanel() {
 
       <md-divider />
 
-      <section className="settings-group">
-        <h3 className="md-typescale-title-small">Edits</h3>
-        <p className="md-typescale-body-small muted">Edits stay in this browser tab while you switch recipes. Nothing is saved to the sheet.</p>
-        <md-outlined-button disabled={!edited} onClick={reset}>
-          <md-icon slot="icon">restart_alt</md-icon>
-          Discard edits to this recipe
-        </md-outlined-button>
-      </section>
+      {view === 'recipe' ? (
+        <>
+        <section className="settings-group">
+          <h3 className="md-typescale-title-small">Edits</h3>
+          <p className="md-typescale-body-small muted">Edits stay in this browser tab while you switch recipes. Nothing is saved to the sheet.</p>
+          <md-outlined-button disabled={!edited} onClick={reset}>
+            <md-icon slot="icon">restart_alt</md-icon>
+            Discard edits to this recipe
+          </md-outlined-button>
+        </section>
 
-      <md-divider />
+        <md-divider />
+        </>
+      ) : null}
 
       <section className="settings-group">
         <h3 className="md-typescale-title-small">Appearance</h3>

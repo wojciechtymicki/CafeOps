@@ -10,6 +10,16 @@ export const IMPORTED = new Map<string, ImportedRecipe>(book.recipes.map((r) => 
 export const RECIPE_LIST = [...book.recipes].sort((a, b) => a.title.localeCompare(b.title));
 
 export type TabId = 'kitchen' | 'googler';
+/** Which page is showing: the recipe list or one recipe. */
+export type View = 'list' | 'recipe';
+/** The list's filter, search, sort and page: kept while you open recipes. */
+export interface ListState {
+  filter: 'all' | 'new' | 'review';
+  query: string;
+  sort: { key: 'dish' | 'book' | 'category' | 'next' | 'status'; dir: 1 | -1 };
+  pageSize: number;
+  page: number;
+}
 export interface Settings {
   /** Tint and mark values that CafeOps added. */
   highlight: boolean;
@@ -21,6 +31,20 @@ export interface Snack {
 }
 
 interface Store {
+  view: View;
+  /** Open a recipe from the list (adds a browser history entry). */
+  openRecipe: (id: string) => void;
+  /** Back to the recipe list. */
+  openList: () => void;
+  /** Missing required items of any recipe, with edits and simulation applied. */
+  issuesOf: (id: string) => Issue[];
+  /** A recipe's current title (edits applied). */
+  titleOf: (id: string) => string;
+  list: ListState;
+  setList: (patch: Partial<ListState>) => void;
+  /** The prototype settings sheet (testing only, not part of the app). */
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
   recipe: Recipe;
   imported: ImportedRecipe;
   selectedId: string;
@@ -60,14 +84,19 @@ interface Store {
 
 const Ctx = createContext<Store | null>(null);
 
-const initialId = () => {
-  const fromHash = decodeURIComponent(location.hash.replace(/^#\/?recipe\//, ''));
-  if (IMPORTED.has(fromHash)) return fromHash;
-  return IMPORTED.has('sweet-chile-tofu-a-la-plancha') ? 'sweet-chile-tofu-a-la-plancha' : RECIPE_LIST[0].id;
+/** #/recipe/<id> opens that recipe; anything else is the list (#/recipes). */
+const fromHash = (): { view: View; id: string | null } => {
+  const m = location.hash.match(/^#\/?recipe\/(.+)$/);
+  const id = m ? decodeURIComponent(m[1]) : null;
+  return id && IMPORTED.has(id) ? { view: 'recipe', id } : { view: 'list', id: null };
 };
+const initialId = () => fromHash().id ?? RECIPE_LIST[0].id;
 
 export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   const [selectedId, setSelectedId] = useState(initialId);
+  const [view, setView] = useState<View>(() => fromHash().view);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [list, setListState] = useState<ListState>({ filter: 'all', query: '', sort: { key: 'status', dir: 1 }, pageSize: 50, page: 0 });
   const [history, setHistory] = useState<string[]>([]);
   const [edits, setEdits] = useState<Record<string, Recipe>>({});
   const [tab, setTab] = useState<TabId>('kitchen');
@@ -91,11 +120,25 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   const issues = useMemo(() => validate(recipe), [recipe]);
   const importIssues = useMemo(() => new Set(validate(base).map((i) => i.key)), [base]);
 
-  // Keep the URL in step with the selected recipe (shareable, survives reload).
+  // Keep the URL in step with the page (shareable, survives reload). Moving
+  // between the list and a recipe adds a history entry so Back works.
   useEffect(() => {
-    const h = `#/recipe/${selectedId}`;
-    if (location.hash !== h) window.history.replaceState(null, '', h);
-  }, [selectedId]);
+    const h = view === 'list' ? '#/recipes' : `#/recipe/${selectedId}`;
+    if (location.hash === h) return;
+    const current = fromHash().view;
+    if (current !== view) window.history.pushState(null, '', h);
+    else window.history.replaceState(null, '', h);
+  }, [view, selectedId]);
+  useEffect(() => {
+    const onPop = () => {
+      const { view: v, id } = fromHash();
+      setView(v);
+      if (id) setSelectedId(id);
+      setHistory([]);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const touch = useCallback(() => {
     setSaving(true);
@@ -166,7 +209,32 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     setSnack({ id: ++snackId.current, message, undo });
   }, []);
 
+  const issuesOf = (id: string) => validate(edits[id] ?? baseOf(id));
+  const titleOf = (id: string) => (edits[id] ?? null)?.title.value ?? IMPORTED.get(id)!.title;
+
   const value: Store = {
+    view,
+    openRecipe: (id: string) => {
+      if (!IMPORTED.has(id)) return;
+      setSelectedId(id);
+      setHistory([]);
+      setTab('kitchen');
+      setSnack(null);
+      setView('recipe');
+      window.scrollTo({ top: 0 });
+    },
+    openList: () => {
+      setHistory([]);
+      setSnack(null);
+      setView('list');
+      window.scrollTo({ top: 0 });
+    },
+    issuesOf,
+    titleOf,
+    list,
+    setList: (patch) => setListState((cur) => ({ ...cur, ...patch })),
+    settingsOpen,
+    setSettingsOpen,
     recipe,
     imported,
     selectedId,

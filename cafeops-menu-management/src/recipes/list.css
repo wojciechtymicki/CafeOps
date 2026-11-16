@@ -1,0 +1,526 @@
+/* Recipe list (Figma 150:11086). Every value is a design token. */
+
+.app-shell.on-list {
+  background: var(--md-sys-color-surface);
+}
+
+/* ---------- navigation rail (96px) ---------- */
+
+.nav-rail {
+  position: sticky;
+  top: 0;
+  flex: 0 0 96px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 38px;
+  box-sizing: border-box;
+  padding: var(--md-sys-measurement-space250) 0 var(--md-sys-measurement-space400);
+  background: var(--md-sys-color-surface-container);
+  --md-icon-button-icon-color: var(--md-sys-color-on-surface-variant);
+}
+
+.nav-items {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-measurement-space50);
+  width: 100%;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+  padding: var(--md-sys-measurement-space50) 0;
+  border: 0;
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-corner-large);
+  --md-icon-size: 24px;
+}
+
+.nav-item:hover .nav-pill {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.nav-item.active {
+  color: var(--md-sys-color-secondary);
+  cursor: default;
+}
+
+.nav-item.active .nav-pill {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.nav-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  cursor: pointer;
+  --md-icon-size: 20px;
+}
+
+.nav-avatar:hover,
+.nav-avatar.open {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
+}
+
+.nav-avatar:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* On a recipe page, Recipes goes back to the list */
+.nav-item.active.linked {
+  cursor: pointer;
+}
+
+.nav-item.active.linked:hover .nav-pill {
+  background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 8%, var(--md-sys-color-secondary-container));
+}
+
+/* ---------- page ---------- */
+
+.list-page {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Global: ignores filters and search; hidden at 0 */
+.list-banner {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  box-sizing: border-box;
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space150);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.list-banner > md-icon {
+  flex: none;
+  padding: 0 var(--md-sys-measurement-space100) 0 var(--md-sys-measurement-space50);
+  --md-icon-size: 24px;
+}
+
+.list-banner p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--md-sys-measurement-space100) 48px var(--md-sys-measurement-space100) var(--md-sys-measurement-space50);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list-banner-action {
+  height: 40px;
+  margin-right: var(--md-sys-measurement-space100);
+  padding: 0 var(--md-sys-measurement-space150);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: none;
+  color: var(--md-sys-color-on-error-container);
+  cursor: pointer;
+}
+
+.list-banner-action:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-error-container) 8%, transparent);
+}
+
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 96px;
+  box-sizing: border-box;
+  padding: var(--md-sys-measurement-space300);
+}
+
+.list-head h1 {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+}
+
+/* ---------- filters and search ---------- */
+
+.list-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-measurement-space300);
+  padding: 0 var(--md-sys-measurement-space300);
+}
+
+.list-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space200);
+}
+
+.chip-group {
+  display: flex;
+  gap: var(--md-sys-measurement-space100);
+}
+
+/* M3 filter chip: 32px, outline-variant border; selected = secondary container + check */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  height: 32px;
+  box-sizing: border-box;
+  margin: var(--md-sys-measurement-space100) 0;
+  padding: 0 var(--md-sys-measurement-space200);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  cursor: pointer;
+  --md-icon-size: 18px;
+}
+
+.filter-chip:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 8%, transparent);
+}
+
+.filter-chip:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.filter-chip.on {
+  padding-left: var(--md-sys-measurement-space100);
+  border-color: transparent;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.filter-chip.has-trailing {
+  padding-right: var(--md-sys-measurement-space100);
+}
+
+.chip-badge {
+  min-width: 16px;
+  max-width: 34px;
+  box-sizing: border-box;
+  padding: 0 var(--md-sys-measurement-space50);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+  text-align: center;
+}
+
+.list-divider {
+  width: 1px;
+  height: 32px;
+  background: var(--md-sys-color-outline-variant);
+}
+
+.list-search {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+  width: 360px;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 var(--md-sys-measurement-space200) 0 var(--md-sys-measurement-space100);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: text;
+  --md-icon-size: 20px;
+}
+
+.list-search > md-icon {
+  width: 32px;
+  text-align: center;
+}
+
+.list-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+}
+
+.list-search input::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.list-search:focus-within {
+  outline: 2px solid var(--md-sys-color-primary);
+}
+
+/* ---------- table ---------- */
+
+/*
+ * Pinned top block: banner, title row, filters and the column headings.
+ * Over the first 132px of scroll (76 without a banner) --collapse goes 0 → 1:
+ * the banner folds away (56 → 0) and the title row shrinks to its 20px top
+ * padding (96 → 20), leaving the filters 20px from the top and the headings
+ * 24px under them (Figma 522:31378). What the block loses it adds back as
+ * bottom margin, so the rows scroll 1:1 without jumping.
+ */
+.list-top {
+  --collapse: 0;
+  --lost: 76px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin-bottom: calc(var(--lost) * var(--collapse));
+  background: var(--md-sys-color-surface);
+}
+
+.list-top.has-banner {
+  --lost: 132px;
+}
+
+.list-top .list-banner {
+  height: calc(56px * (1 - var(--collapse)));
+  padding-block: calc(var(--md-sys-measurement-space50) * (1 - var(--collapse)));
+  overflow: hidden;
+  opacity: calc(1 - var(--collapse) * 1.6);
+}
+
+.list-top .list-head {
+  height: calc(96px - 76px * var(--collapse));
+  padding-block: calc(var(--md-sys-measurement-space300) * (1 - var(--collapse)));
+  overflow: hidden;
+}
+
+.list-top .list-head > * {
+  opacity: calc(1 - var(--collapse) * 1.6);
+}
+
+/* Folded away: keep the hidden title-row button and banner action out of the tab order */
+.list-top.compact .list-head,
+.list-top.compact .list-banner {
+  visibility: hidden;
+}
+
+/* Column headings: the top of the table card */
+.list-head-table {
+  margin: var(--md-sys-measurement-space300) var(--md-sys-measurement-space300) 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0 0;
+  overflow: clip;
+  background: var(--md-sys-color-surface);
+}
+
+/* Rows and pager: the rest of the table card */
+.list-table-wrap {
+  margin: 0 var(--md-sys-measurement-space300) var(--md-sys-measurement-space300);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-top: 0;
+  border-radius: 0 0 var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large);
+  overflow: clip;
+  background: var(--md-sys-color-surface);
+}
+
+/* The rows' own headings are for screen readers; the pinned ones above are what you see */
+.list-table .visually-hidden-head tr {
+  height: 0;
+  background: none;
+}
+
+.list-table .visually-hidden-head th {
+  height: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0;
+  line-height: 0;
+}
+
+.list-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.list-table thead tr {
+  height: 56px;
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.list-table th,
+.list-table td {
+  padding: 0 var(--md-sys-measurement-space200);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list-table th {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: inherit;
+}
+
+.list-table .col-check {
+  width: 56px;
+  box-sizing: border-box;
+  padding: 0 var(--md-sys-measurement-space50);
+  text-align: center;
+}
+
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  --md-icon-size: 24px;
+}
+
+/* The arrow shows on the sorted column, and on hover elsewhere */
+.th-sort md-icon {
+  opacity: 0;
+  transition: opacity 100ms;
+}
+
+.th-sort:hover md-icon,
+.th-sort.active md-icon {
+  opacity: 1;
+}
+
+.list-table tbody tr {
+  height: 52px;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+}
+
+.list-table tbody tr:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
+}
+
+.list-table tbody tr.selected {
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 60%, transparent);
+}
+
+.row-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.row-link:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.list-table tbody tr.empty-row {
+  height: 120px;
+  cursor: default;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+}
+
+.list-table tbody tr.empty-row td {
+  text-align: center;
+}
+
+.list-table tbody tr.empty-row:hover {
+  background: none;
+}
+
+/* Status pills: 24px, extra-large corners */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--md-sys-measurement-space100);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+}
+
+.status-issue {
+  background: var(--md-ref-palette-red90);
+  color: var(--md-ref-palette-red30);
+}
+
+.status-new {
+  background: var(--md-ref-palette-neutral90);
+  color: var(--md-ref-palette-neutral30);
+}
+
+/* ---------- pagination footer ---------- */
+
+.list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--md-sys-measurement-space300);
+  height: 52px;
+  padding: 0 var(--md-sys-measurement-space100) 0 var(--md-sys-measurement-space200);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.page-size {
+  position: relative;
+  margin-left: calc(-1 * var(--md-sys-measurement-space200));
+}
+
+.page-size-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+  height: 32px;
+  padding: 0 var(--md-sys-measurement-space50) 0 var(--md-sys-measurement-space100);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: none;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  cursor: pointer;
+  --md-icon-size: 20px;
+}
+
+.page-size-btn:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.page-buttons {
+  display: flex;
+}
+
+/* Row checkboxes appear on hover, focus, or once anything is selected (Figma rows show an empty cell) */
+.list-table tbody .col-check md-checkbox {
+  visibility: hidden;
+}
+
+.list-table tbody tr:hover .col-check md-checkbox,
+.list-table tbody tr:focus-within .col-check md-checkbox,
+.list-table.selecting tbody .col-check md-checkbox {
+  visibility: visible;
+}

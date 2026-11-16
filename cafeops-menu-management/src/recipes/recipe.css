@@ -1,4 +1,4 @@
-/* Recipe page. Desktop only; the page is at most 1280px wide.
+/* Recipe page. Desktop only; fills the width next to the rail with 24px gutters (Figma 522:27748).
  * Every value is a design token (tokens.css / cafeops.css). */
 
 /* ---------- shell ---------- */
@@ -15,18 +15,10 @@
   min-width: 0;
 }
 
-/* The header spans the whole page; its content and the body stay 1280px wide. */
+/* Header and body fill the width, like the recipe list */
 .recipe-body {
   box-sizing: border-box;
-  max-width: 1280px;
-  margin: 0 auto;
   padding: var(--md-sys-measurement-space300);
-}
-
-.header-top,
-.header-bottom {
-  max-width: calc(1280px - 2 * var(--md-sys-measurement-space300));
-  margin-inline: auto;
 }
 
 .sr-only {
@@ -43,14 +35,15 @@
 
 /* ---------- settings side sheet ---------- */
 
+/* Prototype settings: a side sheet over the page, next to the rail (opened from the avatar) */
 .settings {
-  position: sticky;
+  position: fixed;
   top: 0;
-  /* Above the page, so its menus (recipe, theme) open over the cards */
-  z-index: 3;
-  align-self: flex-start;
-  flex: 0 0 320px;
+  left: 96px;
+  z-index: 30;
+  width: 320px;
   height: 100vh;
+  box-sizing: border-box;
   overflow-y: auto;
   display: grid;
   align-content: start;
@@ -58,18 +51,27 @@
   padding: var(--md-sys-measurement-space200) var(--md-sys-measurement-space300) var(--md-sys-measurement-space300);
   background: var(--md-sys-color-surface-container-low);
   border-right: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-level2, 0 2px 6px 2px rgb(0 0 0 / 15%), 0 1px 2px rgb(0 0 0 / 30%));
+  animation: settings-in 160ms ease-out;
 }
 
-.settings.collapsed {
-  flex-basis: 64px;
-  padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space100);
-  justify-items: center;
+@keyframes settings-in {
+  from { transform: translateX(-16px); opacity: 0; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .settings { animation: none; }
+}
+
 
 .settings-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+}
+
+.settings-head p {
+  margin: var(--md-sys-measurement-space25) 0 0;
 }
 
 .settings-head h2,
@@ -205,8 +207,6 @@
   align-items: center;
   gap: 10px;
   min-height: 72px;
-  max-width: 1280px;
-  margin-inline: auto;
   padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space300);
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { MdDialog } from '@material/web/dialog/dialog.js';
 import type { MdMenu } from '@material/web/menu/menu.js';
 import type { MdSwitch } from '@material/web/switch/switch.js';
@@ -11,11 +11,12 @@ import { AutosaveStatus } from '../components/Feedback';
 import { ErrorBar } from '../components/Validation';
 import { BOOK, IMPORTED, RECIPE_LIST, useFieldView, useRecipeStore } from './store';
 import { listNames } from './validation';
+import { useCollapseOnScroll } from './useCollapseOnScroll';
 
 const MEAL_PERIODS = ['Breakfast', 'Lunch', 'Dinner', 'All day'];
 
 export function RecipeHeader() {
-  const { recipe, imported, set, back, tab, setTab, settings, setSettings, saving, edited, showSnack, selectedId, select, issues, missing, notImported } = useRecipeStore();
+  const { recipe, imported, set, back, openList, tab, setTab, settings, setSettings, saving, edited, showSnack, selectedId, select, issues, missing, notImported } = useRecipeStore();
   const deleteDialog = useMdEvent<MdDialog>('close', (el) => {
     if (el.returnValue !== 'delete') return;
     // Prototype: nothing is removed; go to the next recipe in the list.
@@ -39,7 +40,8 @@ export function RecipeHeader() {
   const tabsRef = useMdEvent<MdTabs>('change', (el) => setTab(el.activeTabIndex === 1 ? 'googler' : 'kitchen'));
   const switchRef = useMdEvent<MdSwitch>('change', (el) => setSettings({ highlight: el.selected }));
   const imported_at = new Date(BOOK.importedAt);
-  const headerRef = useCollapseOnScroll();
+  // Pinned; turns into the compact header over the first 68px of scroll (Figma 511:10537)
+  const headerRef = useCollapseOnScroll<HTMLElement>(68);
   const step = useIssueStepper();
 
   return (
@@ -47,9 +49,8 @@ export function RecipeHeader() {
       <div className="header-top">
         <md-filled-tonal-icon-button
           class="header-back"
-          aria-label={back ? 'Back to the previous recipe' : 'Close recipe'}
-          onClick={() => back?.()}
-          disabled={!back}
+          aria-label={back ? 'Back to the previous recipe' : 'Close recipe and go to the recipe list'}
+          onClick={() => (back ? back() : openList())}
         >
           <md-icon>{back ? 'arrow_back' : 'close'}</md-icon>
         </md-filled-tonal-icon-button>
@@ -190,36 +191,6 @@ function Breadcrumbs() {
   );
 }
 
-/**
- * The header stays pinned; over the first 68px of scroll it turns into the
- * compact header (Figma 511:10537), following the scroll position. The
- * header sets --collapse (0 = full, 1 = compact) and the CSS does the rest.
- */
-const COLLAPSE_DISTANCE = 68;
-function useCollapseOnScroll() {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const el = ref.current;
-      if (!el) return;
-      const p = Math.min(1, Math.max(0, window.scrollY / COLLAPSE_DISTANCE));
-      el.style.setProperty('--collapse', String(p));
-      el.classList.toggle('compact', p >= 1);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-  return ref;
-}
 
 /**
  * ‹ › in the error bar: go to the previous or next missing item, switching
