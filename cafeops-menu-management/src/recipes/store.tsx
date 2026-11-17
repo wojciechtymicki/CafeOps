@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import bookJson from '../data/recipes.json';
 import { fromImport, type Field, type FieldKey, type Recipe } from './model';
 import type { ImportedRecipe, RecipeBook } from './types';
+import type { RecipeStatus } from './StatusTags';
 import { blankItem, restoreItem, validate, type Issue, type IssueKey } from './validation';
 
 const book = bookJson as RecipeBook;
@@ -14,7 +15,7 @@ export type TabId = 'kitchen' | 'googler';
 export type View = 'list' | 'recipe';
 /** The list's filter, search, sort and page: kept while you open recipes. */
 export interface ListState {
-  filter: 'all' | 'new' | 'review';
+  filter: 'all' | 'new' | 'review' | 'certified';
   query: string;
   sort: { key: 'dish' | 'book' | 'category' | 'next' | 'status'; dir: 1 | -1 };
   pageSize: number;
@@ -32,12 +33,20 @@ export interface Snack {
 
 interface Store {
   view: View;
-  /** Open a recipe from the list (adds a browser history entry). */
-  openRecipe: (id: string) => void;
+  /** Open a recipe from the list (adds a browser history entry). `order` is the list as shown, for ← →. */
+  openRecipe: (id: string, order?: string[]) => void;
+  /** The previous (-1) or next (1) recipe in the list as it was shown; wraps around. */
+  stepRecipe: (dir: 1 | -1) => void;
+  /** Mark every CafeOps value on this recipe as accepted; returns how many. */
+  acceptAll: () => number;
+  /** How many CafeOps values on this recipe still wait to be accepted. */
+  pendingCafeOps: number;
   /** Back to the recipe list. */
   openList: () => void;
   /** Missing required items of any recipe, with edits and simulation applied. */
   issuesOf: (id: string) => Issue[];
+  /** Issues and certification of any recipe, for its status tags. */
+  statusOf: (id: string) => RecipeStatus;
   /** A recipe's current title (edits applied). */
   titleOf: (id: string) => string;
   list: ListState;
@@ -98,6 +107,8 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [list, setListState] = useState<ListState>({ filter: 'all', query: '', sort: { key: 'status', dir: 1 }, pageSize: 50, page: 0 });
   const [history, setHistory] = useState<string[]>([]);
+  // The list order the recipe was opened from (filter, search and sort as shown); arrows follow it.
+  const [order, setOrder] = useState<string[]>(() => RECIPE_LIST.map((r) => r.id));
   const [edits, setEdits] = useState<Record<string, Recipe>>({});
   const [tab, setTab] = useState<TabId>('kitchen');
   const [settings, setSettingsState] = useState<Settings>({ highlight: true });
@@ -210,12 +221,19 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const issuesOf = (id: string) => validate(edits[id] ?? baseOf(id));
+  const statusOf = (id: string): RecipeStatus => {
+    const r = edits[id] ?? baseOf(id);
+    const issues = validate(r).length;
+    // Certified only with no issues. If a certified recipe loses required data it shows the issues; its accepted CafeOps content stays accepted
+    return { issues, certified: !issues && cafeOpsKeys(r).length === 0 };
+  };
   const titleOf = (id: string) => (edits[id] ?? null)?.title.value ?? IMPORTED.get(id)!.title;
 
   const value: Store = {
     view,
-    openRecipe: (id: string) => {
+    openRecipe: (id: string, shown?: string[]) => {
       if (!IMPORTED.has(id)) return;
+      setOrder(shown?.includes(id) ? shown : RECIPE_LIST.map((r) => r.id));
       setSelectedId(id);
       setHistory([]);
       setTab('kitchen');
@@ -223,6 +241,28 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       setView('recipe');
       window.scrollTo({ top: 0 });
     },
+    stepRecipe: (dir) => {
+      const ids = order.includes(selectedId) ? order : RECIPE_LIST.map((r) => r.id);
+      const i = ids.indexOf(selectedId);
+      const next = ids[(i + dir + ids.length) % ids.length];
+      if (next === selectedId) return;
+      setSelectedId(next);
+      setHistory([]);
+      setSnack(null);
+      window.scrollTo({ top: 0 });
+    },
+    acceptAll: () => {
+      const keys = cafeOpsKeys(recipe);
+      // A recipe with issues can't be certified
+      if (!keys.length || issues.length) return 0;
+      mutate((r) => {
+        const next = { ...r } as Record<string, unknown>;
+        for (const k of keys) next[k] = { ...(r[k] as Field<unknown>), source: 'user' };
+        return next as unknown as Recipe;
+      });
+      return keys.length;
+    },
+    pendingCafeOps: cafeOpsKeys(recipe).length,
     openList: () => {
       setHistory([]);
       setSnack(null);
@@ -230,6 +270,7 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       window.scrollTo({ top: 0 });
     },
     issuesOf,
+    statusOf,
     titleOf,
     list,
     setList: (patch) => setListState((cur) => ({ ...cur, ...patch })),
@@ -270,6 +311,14 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     closeSnack: () => setSnack(null),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** The fields of a recipe that still hold CafeOps values nobody has accepted or edited. */
+function cafeOpsKeys(r: Recipe): (keyof Recipe)[] {
+  return (Object.keys(r) as (keyof Recipe)[]).filter((k) => {
+    const v = r[k] as unknown;
+    return !!v && typeof v === 'object' && !Array.isArray(v) && (v as Field<unknown>).source === 'cafeops';
+  });
 }
 
 export function useRecipeStore(): Store {

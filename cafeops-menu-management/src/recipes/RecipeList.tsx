@@ -1,8 +1,7 @@
 /**
- * Recipe list (Figma "Recipes - Errors", 150:11086): every recipe in the book
- * with its review status. For now two statuses: "New" (nothing missing) and
- * "N issues" (required data missing, see validation.ts). Search filters the
- * table; the Recipe book chip and Import button are placeholders.
+ * Recipe list (Figma "Recipes - Errors", 150:11086; statuses 367:44184): every
+ * recipe in the book with its review status, see StatusTags.tsx. Search filters
+ * the table; the Recipe book chip and Import button are placeholders.
  */
 import { useState } from 'react';
 import type { MdMenu } from '@material/web/menu/menu.js';
@@ -10,6 +9,7 @@ import { useMdEvent } from '../design-system';
 import { useCollapseOnScroll } from './useCollapseOnScroll';
 import { BOOK, RECIPE_LIST, useRecipeStore, type ListState } from './store';
 import type { ImportedRecipe } from './types';
+import { StatusTags, statusKey, type RecipeStatus } from './StatusTags';
 import './list.css';
 
 type Filter = ListState['filter'];
@@ -39,13 +39,13 @@ interface Row {
   dish: string;
   category: string;
   next: string;
-  issues: number;
+  status: RecipeStatus;
 }
 
 const PAGE_SIZES = [25, 50, 100];
 
 export function RecipeList() {
-  const { issuesOf, titleOf, openRecipe, list, setList } = useRecipeStore();
+  const { statusOf, titleOf, openRecipe, list, setList } = useRecipeStore();
   const { filter, query, sort, pageSize, page } = list;
   const setQuery = (v: string) => setList({ query: v, page: 0 });
   const setPage = (p: number) => setList({ page: p });
@@ -59,20 +59,21 @@ export function RecipeList() {
     dish: titleOf(r.id),
     category: category(r),
     next: nextServed(r),
-    issues: issuesOf(r.id).length,
+    status: statusOf(r.id),
   }));
-  const review = rows.filter((r) => r.issues > 0);
+  const review = rows.filter((r) => statusKey(r.status) === 'review');
 
   const q = query.trim().toLowerCase();
   const shown = rows
     .filter(
       (r) =>
-        (filter === 'all' || (filter === 'new' ? r.issues === 0 : r.issues > 0)) && (!q || `${r.dish} ${r.category} ${BOOK_NAME}`.toLowerCase().includes(q)),
+        (filter === 'all' ||
+          statusKey(r.status) === filter) && (!q || `${r.dish} ${r.category} ${BOOK_NAME}`.toLowerCase().includes(q)),
     )
     .sort((a, b) => {
-      // Status sorts recipes with the most issues first
+      // Status: most issues first, then New, then Certified
       const val = (r: Row): string | number =>
-        sort.key === 'status' ? -r.issues : sort.key === 'dish' ? r.dish : sort.key === 'category' ? r.category : sort.key === 'next' ? r.next : BOOK_NAME;
+        sort.key === 'status' ? (r.status.issues ? -r.status.issues : r.status.certified ? 1 : 0) : sort.key === 'dish' ? r.dish : sort.key === 'category' ? r.category : sort.key === 'next' ? r.next : BOOK_NAME;
       const x = val(a),
         y = val(b);
       const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
@@ -104,7 +105,9 @@ export function RecipeList() {
       return next;
     });
 
-  const counts = { all: rows.length, new: rows.length - review.length, review: review.length };
+  // One status each, so New + Requires review + Certified = All
+  const count = (k: Filter) => rows.filter((r) => statusKey(r.status) === k).length;
+  const counts = { all: rows.length, new: count('new'), review: review.length, certified: count('certified') };
   // The top block is pinned; scrolling folds the banner and the title row away (Figma 522:31378)
   const top = useCollapseOnScroll<HTMLDivElement>(review.length ? 148 : 92);
   const cols = (
@@ -157,6 +160,9 @@ export function RecipeList() {
               </FilterChip>
               <FilterChip on={filter === 'review'} onClick={() => pick('review')} badge={counts.review}>
                 Requires review
+              </FilterChip>
+              <FilterChip on={filter === 'certified'} onClick={() => pick('certified')}>
+                Certified {counts.certified}
               </FilterChip>
             </div>
             <span className="list-divider" aria-hidden="true" />
@@ -211,7 +217,7 @@ export function RecipeList() {
           </thead>
           <tbody className="md-typescale-body-medium">
             {pageRows.map((r) => (
-              <tr key={r.id} className={selected.has(r.id) ? 'selected' : undefined} onClick={() => openRecipe(r.id)}>
+              <tr key={r.id} className={selected.has(r.id) ? 'selected' : undefined} onClick={() => openRecipe(r.id, shown.map((x) => x.id))}>
                 <td className="col-check" onClick={(e) => e.stopPropagation()}>
                   <md-checkbox aria-label={`Select ${r.dish}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
                 </td>
@@ -222,7 +228,7 @@ export function RecipeList() {
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      openRecipe(r.id);
+                      openRecipe(r.id, shown.map((x) => x.id));
                     }}
                   >
                     {r.dish}
@@ -232,7 +238,7 @@ export function RecipeList() {
                 <td>{r.category || <span className="muted">Not set</span>}</td>
                 <td>{r.next}</td>
                 <td>
-                  <StatusPill issues={r.issues} />
+                  <StatusTags status={r.status} />
                 </td>
               </tr>
             ))}
@@ -324,15 +330,5 @@ function FilterChip({ on, onClick, badge, children }: { on: boolean; onClick: ()
         </span>
       ) : null}
     </button>
-  );
-}
-
-function StatusPill({ issues }: { issues: number }) {
-  return issues ? (
-    <span className="status-pill status-issue md-typescale-label-medium">
-      {issues} issue{issues === 1 ? '' : 's'}
-    </span>
-  ) : (
-    <span className="status-pill status-new md-typescale-label-medium">New</span>
   );
 }

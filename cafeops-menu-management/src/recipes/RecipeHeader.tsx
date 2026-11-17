@@ -1,7 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MdDialog } from '@material/web/dialog/dialog.js';
 import type { MdMenu } from '@material/web/menu/menu.js';
-import type { MdSwitch } from '@material/web/switch/switch.js';
 import type { MdTabs } from '@material/web/tabs/tabs.js';
 import { useMdEvent } from '../design-system';
 import { InlineField } from '../components/InlineField';
@@ -12,11 +11,19 @@ import { ErrorBar } from '../components/Validation';
 import { BOOK, IMPORTED, RECIPE_LIST, useFieldView, useRecipeStore } from './store';
 import { listNames } from './validation';
 import { useCollapseOnScroll } from './useCollapseOnScroll';
+import { StatusTags } from './StatusTags';
 
 const MEAL_PERIODS = ['Breakfast', 'Lunch', 'Dinner', 'All day'];
 
 export function RecipeHeader() {
-  const { recipe, imported, set, back, openList, tab, setTab, settings, setSettings, saving, edited, showSnack, selectedId, select, issues, missing, notImported } = useRecipeStore();
+  const { recipe, imported, set, back, openList, tab, setTab, settings, setSettings, saving, edited, showSnack, selectedId, select, issues, missing, notImported, acceptAll, pendingCafeOps, mutate } =
+    useRecipeStore();
+  useArrowKeysBetweenRecipes();
+  const accept = () => {
+    const before = recipe;
+    const n = acceptAll();
+    if (n) showSnack('CafeOps content was accepted', () => mutate(() => before));
+  };
   const deleteDialog = useMdEvent<MdDialog>('close', (el) => {
     if (el.returnValue !== 'delete') return;
     // Prototype: nothing is removed; go to the next recipe in the list.
@@ -38,7 +45,6 @@ export function RecipeHeader() {
   };
   const { highlighted } = useFieldView();
   const tabsRef = useMdEvent<MdTabs>('change', (el) => setTab(el.activeTabIndex === 1 ? 'googler' : 'kitchen'));
-  const switchRef = useMdEvent<MdSwitch>('change', (el) => setSettings({ highlight: el.selected }));
   const imported_at = new Date(BOOK.importedAt);
   // Pinned; turns into the compact header over the first 68px of scroll (Figma 511:10537)
   const headerRef = useCollapseOnScroll<HTMLElement>(68);
@@ -67,6 +73,7 @@ export function RecipeHeader() {
               className="title-field"
               invalid={!recipe.title.value.trim()}
             />
+            <StatusTags status={{ issues: issues.length, certified: !pendingCafeOps }} />
           </div>
         </div>
         <div className="header-icons">
@@ -147,11 +154,39 @@ export function RecipeHeader() {
             );
           })}
         </md-tabs>
-        <label className="highlight-switch md-typescale-label-small">
-          <md-icon aria-hidden="true">info</md-icon>
-          Highlight CafeOps rules
-          <md-switch ref={switchRef} selected={settings.highlight} icons showOnlySelectedIcon class="cafeops-switch" />
-        </label>
+        {pendingCafeOps ? (
+          <div className="header-actions">
+            <label className="highlight-switch md-typescale-label-small">
+              <md-icon aria-hidden="true">info</md-icon>
+              Highlight content added by CafeOps
+              <md-switch
+                onChange={(e) => setSettings({ highlight: e.currentTarget.selected })}
+                selected={settings.highlight} icons showOnlySelectedIcon class="cafeops-switch" />
+            </label>
+            {/* Certifying needs every issue fixed, and the CafeOps values highlighted so you can see what you're accepting */}
+            <DisabledTip
+              id="accept-all-tip"
+              tip={
+                issues.length
+                  ? `Fix the ${issues.length === 1 ? 'missing item' : `${issues.length} missing items`} first. A recipe with issues can’t be certified.`
+                  : !settings.highlight
+                    ? 'Turn on highlighting to see what CafeOps added before accepting it.'
+                    : null
+              }
+            >
+              <md-filled-button class="accept-all" disabled={!!issues.length || !settings.highlight} onClick={accept}>
+                <md-icon slot="icon" aria-hidden="true">check_small</md-icon>
+                Accept all
+              </md-filled-button>
+            </DisabledTip>
+          </div>
+        ) : (
+          // Accepted (Figma 602:57419): CafeOps values are ordinary fields now; just say where they came from
+          <span className="enhanced-by md-typescale-label-small">
+            <md-icon aria-hidden="true">info</md-icon>
+            Enhanced by CafeOps
+          </span>
+        )}
       </div>
       {issues.length ? (
         <ErrorBar count={issues.length} missing={listNames(issues)} onPrev={() => step(-1)} onNext={() => step(1)}>
@@ -160,6 +195,52 @@ export function RecipeHeader() {
       ) : null}
     </header>
   );
+}
+
+/**
+ * Says why a control is disabled. A disabled button gets no hover or focus,
+ * so the wrapper takes them: hovering it, or tabbing to it, shows the tip
+ * (M3 plain tooltip, below). With no tip the control is left as it is.
+ */
+function DisabledTip({ id, tip, children }: { id: string; tip: string | null; children: React.ReactNode }) {
+  if (!tip) return <>{children}</>;
+  return (
+    <span className="disabled-tip" tabIndex={0} aria-describedby={id}>
+      {children}
+      <span id={id} role="tooltip" className="tooltip md-typescale-body-small">
+        {tip}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * ← and → open the previous and next recipe in the list as it was shown
+ * (filter, search and sort). Left alone while typing, in a menu or dialog, or
+ * on a control that uses the arrows itself (tabs, switches, drag handles).
+ */
+function useArrowKeysBetweenRecipes() {
+  const { stepRecipe } = useRecipeStore();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const path = e.composedPath() as Element[];
+      const busy = path.some(
+        (el) =>
+          el instanceof HTMLElement &&
+          (el.isContentEditable ||
+            el.matches(
+              'input, textarea, select, md-tabs, md-menu, md-select-option, md-outlined-select, md-filled-select, md-switch, md-slider, md-dialog[open], [role="slider"], [role="listbox"], [role="menu"], [role="tablist"], .drag-handle',
+            )),
+      );
+      if (busy || document.querySelector('md-dialog[open], md-menu[open]')) return;
+      e.preventDefault();
+      stepRecipe(e.key === 'ArrowLeft' ? -1 : 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [stepRecipe]);
 }
 
 /**
