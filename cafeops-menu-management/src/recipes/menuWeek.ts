@@ -1,18 +1,21 @@
 /**
  * A mock planned menu for one café week, standing in for the menu
- * spreadsheet a user uploads on the Menu tab. Like the recipe book, each row
- * names a dish and links to its recipe; a few dishes don't match any recipe.
+ * spreadsheet a user uploads on the Menu tab (Figma 609:39663). The menu is a
+ * grid per meal: stations, each with slots (rows) × service days (columns).
+ * Each cell names a dish; dishes link to recipes in the imported book by name,
+ * and a few match nothing.
  *
- * Built from the imported recipe book so the dishes are real recipes with
- * their real issues: some to fix, some ready to certify.
+ * The menu review dialog works on the unique dishes (MENU_ITEMS); the week
+ * view draws the grid (MENU_GRID). Both read the same dish ids.
  */
 import bookJson from '../data/recipes.json';
-import { fromImport } from './model';
 import type { RecipeBook } from './types';
-import { validate } from './validation';
 
 // Read the book directly (not from store.tsx, which imports this file)
-const RECIPE_LIST = [...(bookJson as RecipeBook).recipes].sort((a, b) => a.title.localeCompare(b.title));
+const BOOK = (bookJson as RecipeBook).recipes;
+
+export type Meal = 'Breakfast' | 'Lunch' | 'Dinner';
+export const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner'];
 
 export interface MenuItem {
   id: string;
@@ -24,62 +27,243 @@ export interface MenuItem {
   match: 'name' | 'link' | 'manual' | null;
   /** Service days, Mon = 0. */
   days: number[];
-  meal: 'Breakfast' | 'Lunch' | 'Dinner';
+  meal: Meal;
   station: string;
 }
 
+export interface Cell {
+  /** MenuItem id; null = not scheduled. */
+  item: string | null;
+  /** Starred by the chef (shown as a star on the card). */
+  star?: boolean;
+}
+
+export interface Slot {
+  name: string;
+  /** "Daily" */
+  repeat: string;
+  cells: Cell[];
+}
+
+export interface Station {
+  name: string;
+  /** Regions shown above the slots (one per day), if the station has them. */
+  regions?: string[];
+  /** Order ahead stations show their pickup window. */
+  pickup?: string;
+  slots: Slot[];
+}
+
+export interface MealGrid {
+  meal: Meal;
+  hours: string;
+  stations: Station[];
+}
+
 export const MENU_WEEK = {
+  site: 'KIR-6TH',
   cafe: 'Hashtable',
-  /** Monday of the week. */
-  start: new Date(2026, 10, 16),
+  /** Monday of the week (next week). */
+  start: new Date(2026, 10, 23),
 };
 
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-const STATIONS = ['Hot line · Protein', 'Hot line · Sides', 'Grill', 'Soup', 'Salad bar', 'Wok'];
 
 /** "Mon, Wed" */
 export const dayNames = (days: number[]) => days.map((d) => DAY[d]).join(', ');
 
-/** "Wed, Nov 18" */
-export const serviceDate = (day: number) => {
+export const dayDate = (day: number) => {
   const d = new Date(MENU_WEEK.start);
   d.setDate(d.getDate() + day);
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  return d;
 };
 
-/** "Nov 16 – 20" */
+/** "Mon" / "Nov 23" */
+export const dayLabel = (day: number) => ({
+  weekday: DAY[day],
+  date: dayDate(day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+});
+
+/** "Nov 23 – 27" */
 export const weekLabel = () => {
-  const end = new Date(MENU_WEEK.start);
-  end.setDate(end.getDate() + 4);
+  const end = dayDate(4);
   return `${MENU_WEEK.start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${end.getDate()}`;
 };
 
-function build(): MenuItem[] {
-  // Dishes only (no sub-recipes), with their state as imported
-  const dishes = RECIPE_LIST.filter((r) => !r.tab.includes('(sub)') && r.usedIn.length === 0).map((r) => ({
-    r,
-    issues: validate(fromImport(r)).length,
-  }));
-  const toFix = dishes.filter((d) => d.issues > 0).slice(3, 6);
-  const toCertify = dishes.filter((d) => d.issues === 0).slice(0, 9);
-  const picked = [...toFix, ...toCertify];
+/** "Q4 2026 · Week 8": weeks counted from the week holding the quarter's first day */
+export const quarterWeekLabel = () => {
+  const s = MENU_WEEK.start;
+  const q = Math.floor(s.getMonth() / 3);
+  const first = new Date(s.getFullYear(), q * 3, 1);
+  const firstMonday = new Date(first);
+  firstMonday.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+  const week = Math.floor((s.getTime() - firstMonday.getTime()) / (7 * 864e5)) + 1;
+  return `Q${q + 1} ${s.getFullYear()} · Week ${week}`;
+};
 
-  const items: MenuItem[] = picked.map(({ r }, i) => ({
-    id: `m${i + 1}`,
-    dish: r.title,
-    recipeId: r.id,
-    match: i % 3 === 0 ? 'link' : 'name',
-    days: i % 4 === 0 ? [i % 5, (i + 2) % 5].sort() : [i % 5],
-    meal: i % 5 === 4 ? 'Breakfast' : 'Lunch',
-    station: STATIONS[i % STATIONS.length],
-  }));
+/* ---------- the grid ---------- */
 
-  // Dishes on the menu that no recipe matches
-  items.push(
-    { id: 'm-tikka', dish: 'Chicken tikka masala', recipeId: null, match: null, days: [3], meal: 'Lunch', station: 'Hot line · Protein' },
-    { id: 'm-rogan', dish: 'Lamb rogan josh', recipeId: null, match: null, days: [0], meal: 'Dinner', station: 'Hot line · Protein' },
-  );
-  return items;
+// Cells by dish name ('' = not scheduled; '*' prefix = starred)
+type Row = [slot: string, ...dishes: string[]];
+const station = (name: string, rows: Row[], extra: Partial<Station> = {}) => ({ name, rows, ...extra });
+
+const PLAN: { meal: Meal; hours: string; stations: { name: string; rows: Row[]; regions?: string[]; pickup?: string }[] }[] = [
+  {
+    meal: 'Breakfast',
+    hours: '7:30 AM - 10:00 AM',
+    stations: [
+      station('Hot line', [
+        ['Main', 'Basic Egg Fried Rice', 'Spam Fried Rice', 'Basic Egg Fried Rice', 'Spam Fried Rice', 'Sesame Bacon Fried Rice'],
+        [
+          'Side',
+          'Daikon Kimchi (Kkagduki)',
+          'New Chile Marinated Cucumber',
+          'Daikon Kimchi (Kkagduki)',
+          'New Chile Marinated Cucumber',
+          'Daikon Kimchi (Kkagduki)',
+        ],
+      ]),
+    ],
+  },
+  {
+    meal: 'Lunch',
+    hours: '11:00 AM - 2:00 PM',
+    stations: [
+      station(
+        'Hot line',
+        [
+          [
+            'Protein',
+            '*Sweet Chile Tofu a la Plancha',
+            'Sesame Lemongrass Chicken Thigh',
+            '*Chili Garlic Caramel Pork',
+            'Chicken tikka masala',
+            '*Crab Rangoon',
+          ],
+          ['Starch', 'Basil Chicken Fried Rice', 'Sesame Tofu Fried Rice (V)', 'Crab Fried Rice', 'Nasi Goreng Shrimp Fried Rice', 'Sesame Chicken Fried Rice'],
+          [
+            'Veg 1',
+            '*Lemongrass Soy Scented Cauliflower',
+            '',
+            'Yuzu and Sesame Roasted Brussel Sprouts',
+            'Steamed Gai Lan with Sesame Orange Chile Glaze',
+            'Sesame Garlic Roasted Butternut Squash',
+          ],
+          [
+            'Veg 2',
+            '',
+            'Steamed Gai Lan with Indonesian Sweet Soy Glaze (Kecap Manis)',
+            'Honey and Togarashi Roasted Kabocha',
+            'Roasted Japanese Sweet Potatoes with Nori Aioli (V)',
+            'Spicy Sriracha Honey Glazed Roasted Broccoli with Toasted Sesame Seeds',
+          ],
+        ],
+        { regions: ['Thai', 'Korean', 'Vietnamese', 'Chinese', 'Indonesian'] },
+      ),
+      station('Grill', [
+        [
+          'Protein',
+          'Roasted Salmon, Sesame and Tobiko Rice',
+          'Roasted Salmon, Sesame and Tobiko Rice',
+          'Chili Garlic Caramel Pork',
+          'Roasted Salmon, Sesame and Tobiko Rice',
+          'Chili Garlic Caramel Pork',
+        ],
+        [
+          'Side',
+          'New Chile Marinated Cucumber',
+          'New Chile Marinated Cucumber',
+          'New Chile Marinated Cucumber',
+          'New Chile Marinated Cucumber',
+          'New Chile Marinated Cucumber',
+        ],
+        ['Sauce', 'Sesame Togarashi Aioli', 'Togarashi Aioli', 'Sesame Togarashi Aioli', 'Togarashi Aioli', 'Sesame Togarashi Aioli'],
+      ]),
+      station('Soup', [
+        ['Soup', 'Lemongrass Broth', 'Lemongrass Broth', 'Lemongrass Broth', 'Lemongrass Broth', 'Lemongrass Broth'],
+        ['Special', 'Tomato Curry Shrimp', '', 'Tomato Curry Shrimp', '', 'Tomato Curry Shrimp'],
+      ]),
+      station('Pizza', [
+        ['Pizza', '', '', '', '', ''],
+        ['Special', '', '', '', '', ''],
+      ]),
+      station('Fruit and yogurt', [
+        ['Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad'],
+        ['Fruit', '', '', '', '', ''],
+        ['Yogurt', '', '', '', '', ''],
+      ]),
+      station(
+        'Order ahead',
+        [
+          ['Bowl', 'Sesame Tofu Chop Suey', 'Sesame Tofu Chop Suey', 'Sesame Tofu Chop Suey', 'Sesame Tofu Chop Suey', 'Sesame Tofu Chop Suey'],
+          ['Rice', 'Basil Tofu Fried Rice', 'Basil Tofu Fried Rice', 'Basil Tofu Fried Rice', 'Basil Tofu Fried Rice', 'Basil Tofu Fried Rice'],
+          ['Dressing', 'Sesame Ginger Dressing', 'Sesame Ginger Dressing', 'Sesame Ginger Dressing', 'Sesame Ginger Dressing', 'Sesame Ginger Dressing'],
+        ],
+        { pickup: '11:30 AM – 1:30 PM' },
+      ),
+    ],
+  },
+  {
+    meal: 'Dinner',
+    hours: '5:00 PM - 8:00 PM',
+    stations: [
+      station('Hot line', [
+        ['Protein', 'Lamb rogan josh', 'Hoisin Garlic Shrimp', 'Sweet Chili Shrimp', 'Sesame Tofu Chop Suey', 'Chili Garlic Caramel Pork'],
+        ['Starch', 'Basic Egg Fried Rice', 'Basil Tofu Fried Rice', 'Crab Fried Rice', 'Spam Fried Rice', 'Nasi Goreng Shrimp Fried Rice'],
+      ]),
+    ],
+  },
+];
+
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+const byTitle = new Map(BOOK.map((r) => [r.title.toLowerCase(), r.id]));
+
+function build() {
+  const items = new Map<string, MenuItem>();
+  const grid: MealGrid[] = PLAN.map((p) => ({
+    meal: p.meal,
+    hours: p.hours,
+    stations: p.stations.map((s) => ({
+      name: s.name,
+      regions: s.regions,
+      pickup: s.pickup,
+      slots: s.rows.map(([slot, ...dishes]) => ({
+        name: slot,
+        repeat: 'Daily',
+        cells: dishes.map((raw, day): Cell => {
+          if (!raw) return { item: null };
+          const star = raw.startsWith('*');
+          const dish = star ? raw.slice(1) : raw;
+          const id = slug(dish);
+          const item = items.get(id);
+          if (item) {
+            if (!item.days.includes(day)) item.days = [...item.days, day].sort();
+          } else {
+            const recipeId = byTitle.get(dish.toLowerCase()) ?? null;
+            items.set(id, { id, dish, recipeId, match: recipeId ? 'name' : null, days: [day], meal: p.meal, station: `${s.name} · ${slot}` });
+          }
+          return { item: id, star };
+        }),
+      })),
+    })),
+  }));
+  return { items: [...items.values()], grid };
 }
 
-export const MENU_ITEMS: MenuItem[] = build();
+const built = build();
+
+/** The week's unique dishes, in menu order (Breakfast, Lunch, Dinner). */
+export const MENU_ITEMS: MenuItem[] = built.items;
+export const MENU_GRID: MealGrid[] = built.grid;
+
+/** Dish ids served at a meal. */
+export const itemsInMeal = (meal: Meal) => {
+  const g = MENU_GRID.find((m) => m.meal === meal);
+  const ids = new Set<string>();
+  g?.stations.forEach((s) => s.slots.forEach((sl) => sl.cells.forEach((c) => c.item && ids.add(c.item))));
+  return [...ids];
+};

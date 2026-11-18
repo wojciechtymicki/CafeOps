@@ -15,7 +15,7 @@ export function NavRail() {
       <div className="nav-items">
         <NavItem icon="shelves" label="Inventory" />
         <NavItem icon="menu_book" label="Recipes" active={view !== 'menu'} current={view === 'list'} onClick={view === 'list' ? undefined : openList} />
-        <NavItem icon="calendar_view_week" label="Menu" active={view === 'menu'} current={view === 'menu'} onClick={view === 'menu' ? undefined : () => openMenu()} />
+        <NavItem icon="view_week" label="Menu" active={view === 'menu'} current={view === 'menu'} onClick={view === 'menu' ? undefined : () => openMenu()} />
       </div>
       <button
         type="button"

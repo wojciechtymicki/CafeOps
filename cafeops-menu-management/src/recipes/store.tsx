@@ -48,8 +48,12 @@ interface Store {
   /** The week's menu, with recipes linked by hand applied. */
   menuItems: MenuItem[];
   menuItemId: string;
-  /** Open the menu review on this dish (or the current one). */
+  /** Open the menu review dialog on this dish (or the current one). */
   openMenu: (itemId?: string) => void;
+  /** The review dialog is open over the week's menu. */
+  menuReviewOpen: boolean;
+  /** Close the review dialog, back to the week's menu. */
+  closeMenuReview: () => void;
   /** The dishes in the order the review list shows them, for ← →. */
   setMenuOrder: (ids: string[]) => void;
   /** Match a menu dish to a recipe by hand (null clears it). */
@@ -110,12 +114,12 @@ interface Store {
 
 const Ctx = createContext<Store | null>(null);
 
-/** #/recipe/<id> opens that recipe; #/menu/<dish> the menu review; anything else is the list (#/recipes). */
-const fromHash = (): { view: View; id: string | null; menuItem?: string } => {
+/** #/recipe/<id> opens that recipe; #/menu the week's menu; #/menu/<dish> the review dialog over it; anything else is the list (#/recipes). */
+const fromHash = (): { view: View; id: string | null; menuItem?: string; review?: boolean } => {
   const menu = location.hash.match(/^#\/?menu(?:\/(.+))?$/);
   if (menu) {
-    const item = MENU_ITEMS.find((i) => i.id === menu[1]) ?? MENU_ITEMS[0];
-    return { view: 'menu', id: item.recipeId, menuItem: item.id };
+    const item = MENU_ITEMS.find((i) => i.id === menu[1]);
+    return item ? { view: 'menu', id: item.recipeId, menuItem: item.id, review: true } : { view: 'menu', id: null, review: false };
   }
   const m = location.hash.match(/^#\/?recipe\/(.+)$/);
   const id = m ? decodeURIComponent(m[1]) : null;
@@ -130,6 +134,7 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   const [list, setListState] = useState<ListState>({ filter: 'all', query: '', sort: { key: 'status', dir: 1 }, pageSize: 50, page: 0 });
   const [history, setHistory] = useState<string[]>([]);
   const [menuItemId, setMenuItemId] = useState(() => fromHash().menuItem ?? MENU_ITEMS[0].id);
+  const [menuReviewOpen, setMenuReviewOpen] = useState(() => !!fromHash().review);
   const [menuLinks, setMenuLinks] = useState<Record<string, string | null>>({});
   const [menuOrder, setMenuOrder] = useState<string[]>(() => MENU_ITEMS.map((i) => i.id));
   const menuItems = useMemo(
@@ -151,10 +156,7 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   const [simulating, setSimulatingState] = useState(false);
   const active = useMemo(() => (simulating ? simulated : []), [simulating, simulated]);
   // The recipe as imported, with the simulated items left out (as if the sheet had them empty).
-  const baseOf = useCallback(
-    (id: string) => active.reduce((r, k) => blankItem(r, k), fromImport(IMPORTED.get(id)!)),
-    [active],
-  );
+  const baseOf = useCallback((id: string) => active.reduce((r, k) => blankItem(r, k), fromImport(IMPORTED.get(id)!)), [active]);
   const base = useMemo(() => baseOf(selectedId), [baseOf, selectedId]);
   const recipe = edits[selectedId] ?? base;
   const issues = useMemo(() => validate(recipe), [recipe]);
@@ -163,18 +165,20 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   // Keep the URL in step with the page (shareable, survives reload). Moving
   // between the list and a recipe adds a history entry so Back works.
   useEffect(() => {
-    const h = view === 'list' ? '#/recipes' : view === 'menu' ? `#/menu/${menuItemId}` : `#/recipe/${selectedId}`;
+    const h = view === 'list' ? '#/recipes' : view === 'menu' ? (menuReviewOpen ? `#/menu/${menuItemId}` : '#/menu') : `#/recipe/${selectedId}`;
     if (location.hash === h) return;
-    const current = fromHash().view;
-    if (current !== view) window.history.pushState(null, '', h);
+    // A new page, or opening/closing the review, adds a history entry so Back works
+    const current = fromHash();
+    if (current.view !== view || !!current.review !== (view === 'menu' && menuReviewOpen)) window.history.pushState(null, '', h);
     else window.history.replaceState(null, '', h);
-  }, [view, selectedId, menuItemId]);
+  }, [view, selectedId, menuItemId, menuReviewOpen]);
   useEffect(() => {
     const onPop = () => {
-      const { view: v, id, menuItem } = fromHash();
+      const { view: v, id, menuItem, review } = fromHash();
       setView(v);
       if (id) setSelectedId(id);
       if (menuItem) setMenuItemId(menuItem);
+      setMenuReviewOpen(!!review);
       setHistory([]);
     };
     window.addEventListener('popstate', onPop);
@@ -308,7 +312,14 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     menuItemId,
     openMenu: (itemId) => {
       setView('menu');
-      openMenuItem(itemId ?? menuItemId);
+      setMenuReviewOpen(true);
+      // With no dish named, start on the first one that needs fixing
+      openMenuItem(itemId ?? menuItems.find((i) => !i.recipeId || statusOf(i.recipeId).issues)?.id ?? menuItemId);
+    },
+    menuReviewOpen,
+    closeMenuReview: () => {
+      setMenuReviewOpen(false);
+      setSnack(null);
     },
     setMenuOrder: useCallback((ids: string[]) => setMenuOrder((cur) => (cur.join() === ids.join() ? cur : ids)), []),
     linkRecipe: (itemId, recipeId) => {

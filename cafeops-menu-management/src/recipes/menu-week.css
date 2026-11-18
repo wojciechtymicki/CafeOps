@@ -1,0 +1,446 @@
+/* The week's menu (MenuWeekView.tsx, Figma 609:39663). Banner and header reuse the
+ * recipe list's (list.css); values below are the design's tokens. */
+
+.menu-week {
+  /* Table cell fills: Surface Tint at 8% / 16% (State layers) */
+  --tint-8: rgb(105 145 214 / 8%);
+  --tint-16: rgb(105 145 214 / 16%);
+  padding-bottom: var(--md-sys-measurement-space300);
+}
+
+/* ---------- header: title + week navigator ---------- */
+
+.week-title {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space200);
+}
+
+.week-title h1 {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  /* 40px tall: the 1px outline sits inside the 4px padding, as in Figma */
+  padding: 3px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.menu-week .list-head md-filled-button {
+  --md-filled-button-leading-space: 16px;
+  --md-filled-button-trailing-space: 16px;
+}
+
+.week-nav md-icon-button,
+.cafes-arrows md-icon-button {
+  --md-icon-button-state-layer-width: 32px;
+  --md-icon-button-state-layer-height: 32px;
+  --md-icon-button-icon-size: 20px;
+  --md-icon-button-icon-color: var(--md-sys-color-on-surface-variant);
+  width: 32px;
+  height: 32px;
+}
+
+/* ---------- cafés ---------- */
+
+.cafes {
+  display: grid;
+  gap: var(--md-sys-measurement-space150);
+  padding: 0 var(--md-sys-measurement-space300);
+}
+
+.cafes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+}
+
+.cafes-head h2 {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+}
+
+.cafes-arrows {
+  display: flex;
+}
+
+.cafe-cards {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space200);
+}
+
+.cafe-card {
+  flex: 1 0 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-measurement-space150);
+  padding: var(--md-sys-measurement-space200);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+/* The café whose menu is below: white with a 2px primary outline */
+.cafe-card.selected {
+  border: 2px solid var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface);
+}
+
+.cafe-name {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  color: var(--md-sys-color-on-surface-variant);
+  --md-icon-size: 24px;
+}
+
+.cafe-name h3 {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cafe-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-measurement-space50);
+  margin-top: calc(-1 * var(--md-sys-measurement-space50));
+  padding-bottom: var(--md-sys-measurement-space50);
+}
+
+/* Name and chips sit 8px apart (Figma name+status) */
+.cafe-name + .cafe-chips {
+  margin-top: calc(var(--md-sys-measurement-space100) - var(--md-sys-measurement-space150));
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 var(--md-sys-measurement-space100);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  white-space: nowrap;
+}
+
+.pill-red {
+  background: var(--md-ref-palette-red95);
+  color: var(--md-ref-palette-red30);
+}
+
+.pill-yellow {
+  background: var(--md-ref-palette-yellow95);
+  color: var(--md-ref-palette-yellow30);
+}
+
+.pill-cyan {
+  background: var(--md-ref-palette-cyan95);
+  color: var(--md-ref-palette-cyan30);
+}
+
+.pill-green {
+  background: var(--md-ref-palette-green95);
+  color: var(--md-ref-palette-green30);
+}
+
+/* A hairline that takes no height (Figma draws it as a 0px vector stroke) */
+.cafe-card hr {
+  width: 100%;
+  height: 1px;
+  margin: 0 0 -1px;
+  border: 0;
+  background: var(--md-sys-color-outline-variant);
+}
+
+.cafe-highlights {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+}
+
+/* ---------- the menu board ---------- */
+
+.menu-section {
+  padding: var(--md-sys-measurement-space200) var(--md-sys-measurement-space300) 0;
+}
+
+.menu-board {
+  overflow: hidden;
+  /* Inside stroke, as in Figma: drawn over the edge, doesn't move the content */
+  outline: 1px solid var(--md-sys-color-outline-variant);
+  outline-offset: -1px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container);
+}
+
+.board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--md-sys-measurement-space200);
+  border-bottom: 1px solid rgb(116 119 117 / 16%);
+}
+
+.board-filters,
+.board-meals {
+  display: flex;
+  align-items: center;
+}
+
+.board-filters {
+  gap: var(--md-sys-measurement-space200);
+}
+
+.board-meals {
+  gap: var(--md-sys-measurement-space100);
+}
+
+/* 48px tall chips in a 12px padded bar = 73px with the divider (Figma) */
+.board-head .filter-chip {
+  margin-block: 20px;
+}
+
+.board-head .filter-chip.on md-icon {
+  margin: 0;
+}
+
+.board-head .filter-chip .chip-badge {
+  line-height: 16px;
+}
+
+.board-divider {
+  width: 1px;
+  height: 32px;
+  background: var(--md-sys-color-outline-variant);
+}
+
+.board-week {
+  margin: 0;
+  color: #000;
+}
+
+/* A row of six equal cells: slot/meal column + Mon–Fri */
+.board-row {
+  display: flex;
+  gap: var(--md-sys-measurement-space50);
+}
+
+.board-row > * {
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.board-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--md-sys-measurement-space150);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--tint-8);
+  color: var(--md-sys-color-on-surface);
+}
+
+.board-cell .md-typescale-body-small,
+.board-regions .board-cell.md-typescale-body-medium {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Days header: 8px around, rounded ends */
+.board-days {
+  padding: var(--md-sys-measurement-space100);
+}
+
+.board-days > :first-child {
+  border-radius: var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-small);
+}
+
+.board-days > :last-child {
+  border-radius: var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-extra-small);
+}
+
+/* ---------- stations ---------- */
+
+.station {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-measurement-space100);
+  padding: 0 var(--md-sys-measurement-space100) var(--md-sys-measurement-space100);
+}
+
+.station-head {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0 var(--md-sys-measurement-space200) 0 var(--md-sys-measurement-space50);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--tint-16);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.station-head:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
+}
+
+.station-head:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.station-chevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  color: var(--md-sys-color-on-surface-variant);
+  --md-icon-size: 20px;
+}
+
+.station-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.station-text .md-typescale-body-small {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.station-pickup {
+  flex: none;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.station-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-measurement-space50);
+}
+
+.board-regions .board-cell {
+  height: 44px;
+}
+
+.board-regions > :first-child {
+  border-top-left-radius: var(--md-sys-shape-corner-small);
+}
+
+.board-slot > .board-cell {
+  justify-content: flex-start;
+  height: 96px;
+}
+
+/* ---------- dish cards ---------- */
+
+.dish-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-measurement-space100);
+  height: 96px;
+  box-sizing: border-box;
+  padding: var(--md-sys-measurement-space150);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.dish-card:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, var(--md-sys-color-surface));
+}
+
+button.dish-card:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: -2px;
+}
+
+.dish-name {
+  height: 40px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dish-card.unscheduled {
+  border: 1px dashed var(--md-sys-color-outline-variant);
+  background: none;
+  cursor: default;
+}
+
+.dish-card.unscheduled .dish-name {
+  color: rgb(31 31 31 / 38%);
+}
+
+.dish-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-measurement-space150);
+  height: 24px;
+}
+
+.dish-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+  white-space: nowrap;
+}
+
+/* 8px dot in a 16px slot (Figma status badge) */
+.dish-dot {
+  width: 8px;
+  height: 8px;
+  margin: 4px;
+  border-radius: 50%;
+}
+
+.dish-state.error {
+  color: var(--md-ref-palette-red40);
+}
+
+.dish-state.error .dish-dot {
+  background: var(--md-ref-palette-red50);
+}
+
+.dish-state.warn {
+  color: var(--md-ref-palette-yellow50);
+}
+
+.dish-state.warn .dish-dot {
+  background: var(--md-ref-palette-yellow60);
+}
+
+.dish-star {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  --md-icon-size: 16px;
+  color: var(--md-ref-palette-yellow80);
+  font-variation-settings: 'FILL' 1;
+}

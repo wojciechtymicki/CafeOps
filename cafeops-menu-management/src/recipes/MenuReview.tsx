@@ -43,7 +43,7 @@ const EMPTY: Record<Group, string> = {
 };
 
 export function MenuReview() {
-  const { menuItems, menuItemId, openMenu, setMenuOrder, statusOf, certify, snapshot, restore, showSnack, settings, tab, selectedId, openList } =
+  const { menuItems, menuItemId, openMenu, setMenuOrder, statusOf, certify, snapshot, restore, showSnack, settings, tab, selectedId, closeMenuReview } =
     useRecipeStore();
   const dialog = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLElement>(null);
@@ -64,11 +64,11 @@ export function MenuReview() {
       const t = e.target as HTMLElement;
       if (t.isContentEditable || t.closest?.('input, textarea, md-outlined-select, md-menu')) return;
       if (document.querySelector('md-menu[open], md-outlined-select[open], md-dialog[open], .settings')) return;
-      openList();
+      closeMenuReview();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [openList]);
+  }, [closeMenuReview]);
   const rows: Row[] = menuItems.map((item) => {
     if (!item.recipeId) return { item, group: 'fix', label: 'No recipe' };
     const s = statusOf(item.recipeId);
@@ -78,8 +78,8 @@ export function MenuReview() {
   });
   const count = (g: Group) => rows.filter((r) => r.group === g).length;
 
-  // One group at a time; open on the first that has work in it
-  const [filter, setFilter] = useState<Group>(() => GROUPS.find((g) => count(g.key))?.key ?? 'fix');
+  // One group at a time; open on the dish's group (from a dish card), else the first that has work in it
+  const [filter, setFilter] = useState<Group>(() => rows.find((r) => r.item.id === menuItemId)?.group ?? GROUPS.find((g) => count(g.key))?.key ?? 'fix');
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const shownRows = rows.filter((r) => r.group === filter);
   const shown = shownRows.map((r) => r.item.id);
@@ -113,7 +113,7 @@ export function MenuReview() {
         <aside className="menu-queue" aria-label="Dishes on this week's menu">
           <div className="queue-head">
             <div className="queue-title-row">
-              <md-filled-tonal-icon-button class="queue-close" aria-label="Close menu review" title="Close (Esc)" onClick={openList}>
+              <md-filled-tonal-icon-button class="queue-close" aria-label="Close menu review" title="Close (Esc)" onClick={closeMenuReview}>
                 <md-icon>close</md-icon>
               </md-filled-tonal-icon-button>
               <h1 id="menu-review-title" className="md-typescale-title-large">
