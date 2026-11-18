@@ -16,13 +16,34 @@ import { StatusTags } from './StatusTags';
 const MEAL_PERIODS = ['Breakfast', 'Lunch', 'Dinner', 'All day'];
 
 export function RecipeHeader() {
-  const { recipe, imported, set, back, openList, tab, setTab, settings, setSettings, saving, edited, showSnack, selectedId, select, issues, missing, notImported, acceptAll, pendingCafeOps, mutate } =
-    useRecipeStore();
-  useArrowKeysBetweenRecipes();
+  const {
+    recipe,
+    imported,
+    set,
+    back,
+    openList,
+    tab,
+    setTab,
+    settings,
+    setSettings,
+    saving,
+    edited,
+    showSnack,
+    selectedId,
+    select,
+    issues,
+    missing,
+    notImported,
+    acceptAll,
+    pendingCafeOps,
+    mutate,
+    view,
+  } = useRecipeStore();
+  const inMenu = view === 'menu';
   const accept = () => {
     const before = recipe;
     const n = acceptAll();
-    if (n) showSnack('CafeOps content was accepted', () => mutate(() => before));
+    if (n) showSnack(inMenu ? `“${recipe.title.value}” certified` : 'CafeOps content was accepted', () => mutate(() => before));
   };
   const deleteDialog = useMdEvent<MdDialog>('close', (el) => {
     if (el.returnValue !== 'delete') return;
@@ -46,20 +67,24 @@ export function RecipeHeader() {
   const { highlighted } = useFieldView();
   const tabsRef = useMdEvent<MdTabs>('change', (el) => setTab(el.activeTabIndex === 1 ? 'googler' : 'kitchen'));
   const imported_at = new Date(BOOK.importedAt);
-  // Pinned; turns into the compact header over the first 68px of scroll (Figma 511:10537)
-  const headerRef = useCollapseOnScroll<HTMLElement>(68);
+  // Pinned; turns into the compact header over the first 68px of scroll (Figma 511:10537).
+  // In the menu review the title is compact from the start; only the chips row folds (36px).
+  const headerRef = useCollapseOnScroll<HTMLElement>(inMenu ? 36 : 68);
   const step = useIssueStepper();
 
   return (
-    <header ref={headerRef} className={`recipe-header ${issues.length ? 'has-errors' : ''}`}>
+    <header ref={headerRef} className={`recipe-header ${issues.length ? 'has-errors' : ''} ${inMenu && !back ? 'no-back' : ''}`}>
       <div className="header-top">
-        <md-filled-tonal-icon-button
-          class="header-back"
-          aria-label={back ? 'Back to the previous recipe' : 'Close recipe and go to the recipe list'}
-          onClick={() => (back ? back() : openList())}
-        >
-          <md-icon>{back ? 'arrow_back' : 'close'}</md-icon>
-        </md-filled-tonal-icon-button>
+        {/* In the menu review the dish list is beside the recipe, so there's nothing to close; Back still leaves a sub-recipe */}
+        {inMenu && !back ? null : (
+          <md-filled-tonal-icon-button
+            class="header-back"
+            aria-label={back ? 'Back to the previous recipe' : 'Close recipe and go to the recipe list'}
+            onClick={() => (back ? back() : openList())}
+          >
+            <md-icon>{back ? 'arrow_back' : 'close'}</md-icon>
+          </md-filled-tonal-icon-button>
+        )}
         <div className="header-title">
           <Breadcrumbs />
           <div className="title-row" data-issue="title">
@@ -73,7 +98,7 @@ export function RecipeHeader() {
               className="title-field"
               invalid={!recipe.title.value.trim()}
             />
-            <StatusTags status={{ issues: issues.length, certified: !pendingCafeOps }} />
+            <StatusTags status={{ issues: issues.length, certified: !pendingCafeOps }} required={inMenu} />
           </div>
         </div>
         <div className="header-icons">
@@ -161,7 +186,11 @@ export function RecipeHeader() {
               Highlight content added by CafeOps
               <md-switch
                 onChange={(e) => setSettings({ highlight: e.currentTarget.selected })}
-                selected={settings.highlight} icons showOnlySelectedIcon class="cafeops-switch" />
+                selected={settings.highlight}
+                icons
+                showOnlySelectedIcon
+                class="cafeops-switch"
+              />
             </label>
             {/* Certifying needs every issue fixed, and the CafeOps values highlighted so you can see what you're accepting */}
             <DisabledTip
@@ -175,8 +204,10 @@ export function RecipeHeader() {
               }
             >
               <md-filled-button class="accept-all" disabled={!!issues.length || !settings.highlight} onClick={accept}>
-                <md-icon slot="icon" aria-hidden="true">check_small</md-icon>
-                Accept all
+                <md-icon slot="icon" aria-hidden="true">
+                  check_small
+                </md-icon>
+                {inMenu ? 'Certify recipe' : 'Accept all'}
               </md-filled-button>
             </DisabledTip>
           </div>
@@ -216,12 +247,13 @@ function DisabledTip({ id, tip, children }: { id: string; tip: string | null; ch
 
 /**
  * ← and → open the previous and next recipe in the list as it was shown
- * (filter, search and sort). Left alone while typing, in a menu or dialog, or
+ * (filter, search and sort), or the previous and next dish in the menu review. Left alone while typing, in a menu or dialog, or
  * on a control that uses the arrows itself (tabs, switches, drag handles).
  */
-function useArrowKeysBetweenRecipes() {
+export function useArrowKeysBetweenRecipes(on: boolean) {
   const { stepRecipe } = useRecipeStore();
   useEffect(() => {
+    if (!on) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -240,7 +272,7 @@ function useArrowKeysBetweenRecipes() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [stepRecipe]);
+  }, [stepRecipe, on]);
 }
 
 /**
@@ -271,7 +303,6 @@ function Breadcrumbs() {
     </nav>
   );
 }
-
 
 /**
  * ‹ › in the error bar: go to the previous or next missing item, switching

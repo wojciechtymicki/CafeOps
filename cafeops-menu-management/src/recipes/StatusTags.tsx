@@ -20,7 +20,8 @@ export function statusKey(s: RecipeStatus): StatusKey {
   return s.issues ? 'review' : s.certified ? 'certified' : 'new';
 }
 
-export function StatusTags({ status }: { status: RecipeStatus }) {
+/** `required`: certifying is required here (menu review), so the grey tag says "Not certified" instead of "New". */
+export function StatusTags({ status, required }: { status: RecipeStatus; required?: boolean }) {
   const { issues, certified } = status;
   return (
     <span className="status-tags md-typescale-label-medium">
@@ -31,7 +32,7 @@ export function StatusTags({ status }: { status: RecipeStatus }) {
       ) : certified ? (
         <span className="status-tag tag-certified">Certified</span>
       ) : (
-        <span className="status-tag tag-new">New</span>
+        <span className="status-tag tag-new">{required ? 'Not certified' : 'New'}</span>
       )}
     </span>
   );

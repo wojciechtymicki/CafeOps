@@ -1,12 +1,12 @@
 /**
- * M3 navigation rail (Figma "Navigation Rail", 96px). Recipes is the only
- * live destination; on a recipe page it goes back to the list. The avatar
+ * M3 navigation rail (Figma "Navigation Rail", 96px). Recipes and Menu are
+ * live; on a recipe page Recipes goes back to the list. The avatar
  * opens the prototype settings sheet.
  */
 import { useRecipeStore } from './store';
 
 export function NavRail() {
-  const { view, openList, settingsOpen, setSettingsOpen } = useRecipeStore();
+  const { view, openList, openMenu, settingsOpen, setSettingsOpen } = useRecipeStore();
   return (
     <nav className="nav-rail" aria-label="CafeOps">
       <md-icon-button aria-label="Menu" title="Coming soon">
@@ -14,8 +14,8 @@ export function NavRail() {
       </md-icon-button>
       <div className="nav-items">
         <NavItem icon="shelves" label="Inventory" />
-        <NavItem icon="menu_book" label="Recipes" active current={view === 'list'} onClick={view === 'list' ? undefined : openList} />
-        <NavItem icon="calendar_view_week" label="Menu" />
+        <NavItem icon="menu_book" label="Recipes" active={view !== 'menu'} current={view === 'list'} onClick={view === 'list' ? undefined : openList} />
+        <NavItem icon="calendar_view_week" label="Menu" active={view === 'menu'} current={view === 'menu'} onClick={view === 'menu' ? undefined : () => openMenu()} />
       </div>
       <button
         type="button"
@@ -38,7 +38,7 @@ function NavItem({ icon, label, active, current, onClick }: { icon: string; labe
       type="button"
       className={`nav-item ${active ? 'active' : ''} ${onClick ? 'linked' : ''}`}
       aria-current={current ? 'page' : undefined}
-      title={active ? undefined : 'Coming soon'}
+      title={active || onClick ? undefined : 'Coming soon'}
       onClick={onClick}
     >
       <span className="nav-pill">

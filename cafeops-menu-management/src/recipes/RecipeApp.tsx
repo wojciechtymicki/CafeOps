@@ -2,7 +2,8 @@ import { Snackbar } from '../components/Feedback';
 import { GooglerTab } from './GooglerTab';
 import { KitchenTab } from './KitchenTab';
 import { NavRail } from './NavRail';
-import { RecipeHeader } from './RecipeHeader';
+import { MenuReview } from './MenuReview';
+import { RecipeHeader, useArrowKeysBetweenRecipes } from './RecipeHeader';
 import { RecipeList } from './RecipeList';
 import { SettingsPanel } from './SettingsPanel';
 import { RecipeStoreProvider, useRecipeStore } from './store';
@@ -10,11 +11,18 @@ import './recipe.css';
 
 function Page() {
   const { tab, snack, closeSnack, selectedId, settings, view, settingsOpen } = useRecipeStore();
+  useArrowKeysBetweenRecipes(view !== 'list');
   return (
-    <div className={`app-shell ${view === 'list' ? 'on-list' : ''}`}>
+    <div className={`app-shell ${view === 'list' || view === 'menu' ? 'on-list' : ''}`}>
       <NavRail />
       {view === 'list' ? (
         <RecipeList />
+      ) : view === 'menu' ? (
+        <>
+          {/* The review opens as a full-screen dialog over the recipe list */}
+          <RecipeList />
+          <MenuReview />
+        </>
       ) : (
         <main className={`recipe-page ${settings.highlight ? 'highlight-on' : ''}`} key={selectedId}>
           <RecipeHeader />

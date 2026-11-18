@@ -3,6 +3,7 @@ import bookJson from '../data/recipes.json';
 import { fromImport, type Field, type FieldKey, type Recipe } from './model';
 import type { ImportedRecipe, RecipeBook } from './types';
 import type { RecipeStatus } from './StatusTags';
+import { MENU_ITEMS, type MenuItem } from './menuWeek';
 import { blankItem, restoreItem, validate, type Issue, type IssueKey } from './validation';
 
 const book = bookJson as RecipeBook;
@@ -12,7 +13,7 @@ export const RECIPE_LIST = [...book.recipes].sort((a, b) => a.title.localeCompar
 
 export type TabId = 'kitchen' | 'googler';
 /** Which page is showing: the recipe list or one recipe. */
-export type View = 'list' | 'recipe';
+export type View = 'list' | 'recipe' | 'menu';
 /** The list's filter, search, sort and page: kept while you open recipes. */
 export interface ListState {
   filter: 'all' | 'new' | 'review' | 'certified';
@@ -43,6 +44,22 @@ interface Store {
   pendingCafeOps: number;
   /** Back to the recipe list. */
   openList: () => void;
+  /* ---------- Menu review (Menu tab) ---------- */
+  /** The week's menu, with recipes linked by hand applied. */
+  menuItems: MenuItem[];
+  menuItemId: string;
+  /** Open the menu review on this dish (or the current one). */
+  openMenu: (itemId?: string) => void;
+  /** The dishes in the order the review list shows them, for ← →. */
+  setMenuOrder: (ids: string[]) => void;
+  /** Match a menu dish to a recipe by hand (null clears it). */
+  linkRecipe: (itemId: string, recipeId: string | null) => void;
+  /** Certify these recipes (accept their CafeOps content); skips any with issues. Returns how many. */
+  certify: (ids: string[]) => number;
+  /** Put recipes back as they were before a certify (Undo). */
+  restore: (snapshot: Record<string, Recipe | undefined>) => void;
+  /** The current edits of these recipes, for Undo. */
+  snapshot: (ids: string[]) => Record<string, Recipe | undefined>;
   /** Missing required items of any recipe, with edits and simulation applied. */
   issuesOf: (id: string) => Issue[];
   /** Issues and certification of any recipe, for its status tags. */
@@ -93,8 +110,13 @@ interface Store {
 
 const Ctx = createContext<Store | null>(null);
 
-/** #/recipe/<id> opens that recipe; anything else is the list (#/recipes). */
-const fromHash = (): { view: View; id: string | null } => {
+/** #/recipe/<id> opens that recipe; #/menu/<dish> the menu review; anything else is the list (#/recipes). */
+const fromHash = (): { view: View; id: string | null; menuItem?: string } => {
+  const menu = location.hash.match(/^#\/?menu(?:\/(.+))?$/);
+  if (menu) {
+    const item = MENU_ITEMS.find((i) => i.id === menu[1]) ?? MENU_ITEMS[0];
+    return { view: 'menu', id: item.recipeId, menuItem: item.id };
+  }
   const m = location.hash.match(/^#\/?recipe\/(.+)$/);
   const id = m ? decodeURIComponent(m[1]) : null;
   return id && IMPORTED.has(id) ? { view: 'recipe', id } : { view: 'list', id: null };
@@ -107,6 +129,13 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [list, setListState] = useState<ListState>({ filter: 'all', query: '', sort: { key: 'status', dir: 1 }, pageSize: 50, page: 0 });
   const [history, setHistory] = useState<string[]>([]);
+  const [menuItemId, setMenuItemId] = useState(() => fromHash().menuItem ?? MENU_ITEMS[0].id);
+  const [menuLinks, setMenuLinks] = useState<Record<string, string | null>>({});
+  const [menuOrder, setMenuOrder] = useState<string[]>(() => MENU_ITEMS.map((i) => i.id));
+  const menuItems = useMemo(
+    () => MENU_ITEMS.map((i) => (i.id in menuLinks ? { ...i, recipeId: menuLinks[i.id], match: menuLinks[i.id] ? ('manual' as const) : null } : i)),
+    [menuLinks],
+  );
   // The list order the recipe was opened from (filter, search and sort as shown); arrows follow it.
   const [order, setOrder] = useState<string[]>(() => RECIPE_LIST.map((r) => r.id));
   const [edits, setEdits] = useState<Record<string, Recipe>>({});
@@ -134,17 +163,18 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   // Keep the URL in step with the page (shareable, survives reload). Moving
   // between the list and a recipe adds a history entry so Back works.
   useEffect(() => {
-    const h = view === 'list' ? '#/recipes' : `#/recipe/${selectedId}`;
+    const h = view === 'list' ? '#/recipes' : view === 'menu' ? `#/menu/${menuItemId}` : `#/recipe/${selectedId}`;
     if (location.hash === h) return;
     const current = fromHash().view;
     if (current !== view) window.history.pushState(null, '', h);
     else window.history.replaceState(null, '', h);
-  }, [view, selectedId]);
+  }, [view, selectedId, menuItemId]);
   useEffect(() => {
     const onPop = () => {
-      const { view: v, id } = fromHash();
+      const { view: v, id, menuItem } = fromHash();
       setView(v);
       if (id) setSelectedId(id);
+      if (menuItem) setMenuItemId(menuItem);
       setHistory([]);
     };
     window.addEventListener('popstate', onPop);
@@ -220,6 +250,17 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     setSnack({ id: ++snackId.current, message, undo });
   }, []);
 
+  // Show a dish of the week's menu; its recipe (if any) becomes the selected recipe.
+  const openMenuItem = (itemId: string) => {
+    const item = menuItems.find((i) => i.id === itemId);
+    if (!item) return;
+    setMenuItemId(itemId);
+    if (item.recipeId) setSelectedId(item.recipeId);
+    setHistory([]);
+    setSnack(null);
+    window.scrollTo({ top: 0 });
+  };
+
   const issuesOf = (id: string) => validate(edits[id] ?? baseOf(id));
   const statusOf = (id: string): RecipeStatus => {
     const r = edits[id] ?? baseOf(id);
@@ -242,6 +283,11 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       window.scrollTo({ top: 0 });
     },
     stepRecipe: (dir) => {
+      if (view === 'menu') {
+        const i = menuOrder.indexOf(menuItemId);
+        if (i >= 0) openMenuItem(menuOrder[(i + dir + menuOrder.length) % menuOrder.length]);
+        return;
+      }
       const ids = order.includes(selectedId) ? order : RECIPE_LIST.map((r) => r.id);
       const i = ids.indexOf(selectedId);
       const next = ids[(i + dir + ids.length) % ids.length];
@@ -255,13 +301,43 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       const keys = cafeOpsKeys(recipe);
       // A recipe with issues can't be certified
       if (!keys.length || issues.length) return 0;
-      mutate((r) => {
-        const next = { ...r } as Record<string, unknown>;
-        for (const k of keys) next[k] = { ...(r[k] as Field<unknown>), source: 'user' };
-        return next as unknown as Recipe;
-      });
+      mutate(acceptCafeOps);
       return keys.length;
     },
+    menuItems,
+    menuItemId,
+    openMenu: (itemId) => {
+      setView('menu');
+      openMenuItem(itemId ?? menuItemId);
+    },
+    setMenuOrder: useCallback((ids: string[]) => setMenuOrder((cur) => (cur.join() === ids.join() ? cur : ids)), []),
+    linkRecipe: (itemId, recipeId) => {
+      setMenuLinks((l) => ({ ...l, [itemId]: recipeId }));
+      if (itemId === menuItemId && recipeId) {
+        setSelectedId(recipeId);
+        setHistory([]);
+      }
+    },
+    certify: (ids) => {
+      const ok = ids.filter((id) => {
+        const r = edits[id] ?? baseOf(id);
+        return !validate(r).length && cafeOpsKeys(r).length;
+      });
+      if (!ok.length) return 0;
+      setEdits((all) => ({ ...all, ...Object.fromEntries(ok.map((id) => [id, acceptCafeOps(all[id] ?? baseOf(id))])) }));
+      touch();
+      return ok.length;
+    },
+    snapshot: (ids) => Object.fromEntries(ids.map((id) => [id, edits[id]])),
+    restore: (snap) =>
+      setEdits((all) => {
+        const next = { ...all };
+        for (const [id, r] of Object.entries(snap)) {
+          if (r) next[id] = r;
+          else delete next[id];
+        }
+        return next;
+      }),
     pendingCafeOps: cafeOpsKeys(recipe).length,
     openList: () => {
       setHistory([]);
@@ -311,6 +387,13 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     closeSnack: () => setSnack(null),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Accept every CafeOps value: they become ordinary fields. */
+function acceptCafeOps(r: Recipe): Recipe {
+  const next = { ...r } as Record<string, unknown>;
+  for (const k of cafeOpsKeys(r)) next[k] = { ...(r[k] as Field<unknown>), source: 'user' };
+  return next as unknown as Recipe;
 }
 
 /** The fields of a recipe that still hold CafeOps values nobody has accepted or edited. */
