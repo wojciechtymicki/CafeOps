@@ -16,15 +16,17 @@ function Page() {
   useArrowKeysBetweenRecipes(view === 'recipe' || (view === 'menu' && menuReviewOpen));
   return (
     <div className={`app-shell ${view === 'list' || view === 'menu' ? 'on-list' : ''}`}>
-      <NavRail />
+      {/* The review is a focused page: no rail, its breadcrumb leads back */}
+      {view === 'menu' && menuReviewOpen ? null : <NavRail />}
       {view === 'list' ? (
         <RecipeList />
       ) : view === 'menu' ? (
-        <>
-          {/* The week's menu; the review opens over it as a full-screen dialog (open on arrival) */}
+        // The week's menu, or the review as its own page (open on arrival); back restores the week view
+        menuReviewOpen ? (
+          <MenuReview />
+        ) : (
           <MenuWeek />
-          {menuReviewOpen ? <MenuReview /> : null}
-        </>
+        )
       ) : (
         <main className={`recipe-page ${settings.highlight ? 'highlight-on' : ''}`} key={selectedId}>
           <RecipeHeader />

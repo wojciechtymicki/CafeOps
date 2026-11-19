@@ -1,28 +1,22 @@
-/* Menu review (MenuReview.tsx): a full-screen dialog over the recipe list (Figma 602:54492),
+/* Menu review (MenuReview.tsx): its own page beside the nav rail (Figma 602:54492),
  * dish list on the left, the recipe page on the right. Each side scrolls on its own; the
  * recipe header pins and folds against the right side's scroll. */
 
-.menu-dialog-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 8;
-  padding: 24px;
-  box-sizing: border-box;
-  background: color-mix(in srgb, var(--md-sys-color-scrim, #000) 8%, transparent);
-  animation: menu-dialog-fade 200ms ease-out;
+/* The page fills the window beside the rail; each side scrolls on its own */
+.menu-review-page {
+  flex: 1;
+  min-width: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
 }
 
 .menu-dialog {
   display: flex;
   height: 100%;
   overflow: hidden;
-  border-radius: var(--md-sys-shape-corner-small);
   background: var(--md-sys-color-surface);
-  /* Elevation Light/5 */
-  box-shadow:
-    0 4px 4px rgb(0 0 0 / 30%),
-    0 8px 12px 6px rgb(0 0 0 / 15%);
-  animation: menu-dialog-in 250ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  animation: menu-dialog-fade 200ms ease-out;
 }
 
 .menu-dialog:focus {
@@ -31,19 +25,11 @@
 
 @keyframes menu-dialog-fade {
   from {
-    background: transparent;
-  }
-}
-
-@keyframes menu-dialog-in {
-  from {
-    transform: translateY(24px);
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu-dialog-layer,
   .menu-dialog {
     animation: none;
   }
@@ -56,7 +42,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: 320px;
+  width: 350px;
   height: 100%;
   box-sizing: border-box;
   /* 14px on top puts the week title on the recipe title's baseline: both
@@ -85,20 +71,61 @@
   flex: none;
 }
 
-.queue-title-row h1 {
+/* Menu / café ▾ over the week switcher (Figma 749:48044); the first line sits
+   where the recipe title's does, so the two share a baseline */
+.queue-where {
   min-width: 0;
   display: grid;
-  gap: var(--md-sys-measurement-space50);
-  margin: 0;
-  /* The café name sits where the one-line title did (centred in 44px) */
+  justify-items: start;
+  gap: var(--md-sys-measurement-space150);
   padding: 8px 5px 0;
-  color: var(--md-sys-color-on-surface);
 }
 
-.queue-title-row h1 > span {
+.queue-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.crumb-link,
+.crumb-cafe {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.crumb-link {
+  color: var(--md-sys-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.crumb-cafe {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  --md-icon-size: 22px;
+}
+
+.crumb-link:focus-visible,
+.crumb-cafe:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.cafe-menu {
+  min-width: 240px;
+}
+
+.cafe-menu-gap {
+  width: 24px;
 }
 
 .queue-chips {
@@ -455,4 +482,83 @@
 .fix-action {
   flex: none;
   margin-block: 4px;
+}
+
+/* Ready: a station heading over its dishes */
+.queue-station {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space50) var(--md-sys-measurement-space75, 6px);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.queue-station:first-child {
+  padding-top: var(--md-sys-measurement-space50);
+}
+
+.queue-station-count {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Week and meal: two outlined 32px pills in 48px rows, 6px under the breadcrumb (Figma 752:48685) */
+.queue-filters {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: calc(6px - var(--md-sys-measurement-space250, 20px));
+}
+
+.review-week,
+.review-meal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  margin-block: 8px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  --md-icon-size: 20px;
+}
+
+.review-week span {
+  padding: 0 2px;
+}
+
+.pill-arrow {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.review-meal {
+  font: inherit;
+  cursor: pointer;
+}
+
+.pill-arrow:hover,
+.review-meal:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.pill-arrow:focus-visible,
+.review-meal:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.meal-menu {
+  min-width: 180px;
 }

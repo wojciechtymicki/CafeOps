@@ -7,7 +7,7 @@
  * The menu review dialog opens over this page on arrival; closing it lands
  * here. "Review recipes" and a dish card open it again.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { RecipePanel, type PanelSlot } from './RecipePanel';
 import { MENU_GRID, MENU_WEEK, MEALS, dayLabel, itemsInMeal, quarterWeekLabel, weekLabel, type Cell, type Meal, type Station } from './menuWeek';
 import { statusKey } from './StatusTags';
@@ -34,17 +34,55 @@ const OTHER_CAFES: Cafe[] = [
 ];
 // Four cards fit the full width; three while the recipe panel narrows the page
 const VISIBLE_CAFES = 4;
+/** Every café on the site, for the café switcher on the review page */
+export const CAFE_NAMES = [MENU_WEEK.cafe, ...OTHER_CAFES.map((c) => c.name)];
 const VISIBLE_CAFES_WITH_PANEL = 3;
+
+/**
+ * The week view's state outlives it: the full recipe is its own page, and coming
+ * back should land on the same meal, open stations, café page, side panel and
+ * scroll position. Kept for the session (module scope), not saved anywhere.
+ */
+const kept: Record<string, unknown> = {};
+let keptScroll = 0;
+/** The meal the week view shows; the review page reads it and changes it, so Back lands on the same meal */
+export const keptMeal = () => (kept.meal as Meal | undefined) ?? 'Lunch';
+export const setKeptMeal = (m: Meal) => {
+  kept.meal = m;
+};
+function useKept<T>(key: string, init: () => T): [T, Dispatch<SetStateAction<T>>] {
+  const [v, setV] = useState<T>(() => (key in kept ? (kept[key] as T) : init()));
+  useEffect(() => {
+    kept[key] = v;
+  }, [key, v]);
+  return [v, setV];
+}
 
 export function MenuWeek() {
   const { menuItems, statusOf, openMenu, showSnack } = useRecipeStore();
-  const [meal, setMeal] = useState<Meal>('Lunch');
-  const [open, setOpen] = useState<Set<string>>(() => new Set(['Lunch:Hot line']));
-  const [cafeOffset, setCafeOffset] = useState(0);
-  const [published, setPublished] = useState<Set<string>>(new Set());
+  const [meal, setMeal] = useKept<Meal>('meal', () => 'Lunch');
+  const [open, setOpen] = useKept<Set<string>>('open', () => new Set(['Lunch:Hot line']));
+  const [cafeOffset, setCafeOffset] = useKept('cafeOffset', () => 0);
+  const [published, setPublished] = useKept<Set<string>>('published', () => new Set());
   // The dish whose recipe shows in the side panel, and which slot it was opened from
-  const [panel, setPanel] = useState<{ slot: PanelSlot; key: string } | null>(null);
-  const closePanel = useCallback(() => setPanel(null), []);
+  const [panelKept, setPanel] = useKept<{ itemId: string; when: string; key: string } | null>('panel', () => null);
+  const closePanel = useCallback(() => setPanel(null), [setPanel]);
+  // The dish as it is now (a recipe may have been linked on the review page)
+  const panelItem = panelKept ? menuItems.find((i) => i.id === panelKept.itemId) : undefined;
+  const panel = panelKept && panelItem ? { key: panelKept.key, slot: { item: panelItem, when: panelKept.when } as PanelSlot } : null;
+
+  // Back from the full recipe: where the chef was. Leaving: remember the scroll
+  useLayoutEffect(() => {
+    // The app puts the scroll back itself: the browser's own restore on Back would undo it
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, keptScroll);
+    const raf = requestAnimationFrame(() => window.scrollTo(0, keptScroll));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const openReview = (itemId?: string) => {
+    keptScroll = window.scrollY;
+    openMenu(itemId);
+  };
   const visible = panel ? VISIBLE_CAFES_WITH_PANEL : VISIBLE_CAFES;
 
   const stateOf = (itemId: string): DishState => {
@@ -102,7 +140,7 @@ export function MenuWeek() {
           <p>
             {bookReview} recipe{bookReview === 1 ? ' requires' : 's require'} review. {onMenu} of them {onMenu === 1 ? 'is' : 'are'} on the menu this week.
           </p>
-          <button type="button" className="list-banner-action md-typescale-label-large" onClick={() => openMenu()}>
+          <button type="button" className="list-banner-action md-typescale-label-large" onClick={() => openReview()}>
             Review recipes
           </button>
         </div>
@@ -236,14 +274,14 @@ export function MenuWeek() {
               onOpen={(id, slotName, day) => {
                 const item = menuItems.find((i) => i.id === id)!;
                 const { weekday, date } = dayLabel(day);
-                setPanel({ key: `${meal}:${s.name}:${slotName}:${day}`, slot: { item, when: `${weekday}, ${date} · ${meal} · ${s.name} · ${slotName}` } });
+                setPanel({ key: `${meal}:${s.name}:${slotName}:${day}`, itemId: item.id, when: `${weekday}, ${date} · ${meal} · ${s.name} · ${slotName}` });
               }}
               dishName={(id) => menuItems.find((i) => i.id === id)!.dish}
             />
           ))}
         </div>
       </section>
-      {panel ? <RecipePanel slot={panel.slot} onClose={closePanel} /> : null}
+      {panel ? <RecipePanel slot={panel.slot} onClose={closePanel} onOpenFull={openReview} /> : null}
     </div>
   );
 }

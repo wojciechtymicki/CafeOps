@@ -37,8 +37,8 @@ const SHORT: Record<string, string> = {
 };
 const short = (u: string) => SHORT[u.trim().toLowerCase()] ?? u;
 
-export function RecipePanel({ slot, onClose }: { slot: PanelSlot; onClose: () => void }) {
-  const { recipeOf, statusOf, pendingOf, openMenu } = useRecipeStore();
+export function RecipePanel({ slot, onClose, onOpenFull }: { slot: PanelSlot; onClose: () => void; onOpenFull: (itemId: string) => void }) {
+  const { recipeOf, statusOf, pendingOf } = useRecipeStore();
   const { item } = slot;
   const panel = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<'kitchen' | 'googler'>('kitchen');
@@ -49,7 +49,7 @@ export function RecipePanel({ slot, onClose }: { slot: PanelSlot; onClose: () =>
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       // Esc belongs to a dialog open over the panel (the full recipe, a menu)
-      if (document.querySelector('.menu-dialog-layer, .modal-layer, md-menu[open], .settings')) return;
+      if (document.querySelector('.modal-layer, md-menu[open], .settings')) return;
       onClose();
     };
     window.addEventListener('keydown', onKey);
@@ -159,7 +159,7 @@ export function RecipePanel({ slot, onClose }: { slot: PanelSlot; onClose: () =>
             </span>
           ) : null}
         </div>
-        <md-filled-button onClick={() => openMenu(item.id)}>Open full recipe</md-filled-button>
+        <md-filled-button onClick={() => onOpenFull(item.id)}>Open full recipe</md-filled-button>
       </div>
     </aside>
   );

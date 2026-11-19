@@ -270,3 +270,10 @@ section + section .find-group {
   color: var(--md-sys-color-on-surface);
   font-weight: var(--md-sys-typescale-title-small-weight);
 }
+
+@keyframes menu-dialog-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
