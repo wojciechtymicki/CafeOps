@@ -16,7 +16,7 @@ function Page() {
   useArrowKeysBetweenRecipes(view === 'recipe' || (view === 'menu' && menuReviewOpen));
   return (
     <div className={`app-shell ${view === 'list' || view === 'menu' ? 'on-list' : ''}`}>
-      {/* The review is a focused page: no rail, its breadcrumb leads back */}
+      {/* The review is a focused page: no rail, ✕ leads back */}
       {view === 'menu' && menuReviewOpen ? null : <NavRail />}
       {view === 'list' ? (
         <RecipeList />

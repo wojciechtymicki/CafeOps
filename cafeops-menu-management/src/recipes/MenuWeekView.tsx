@@ -7,7 +7,7 @@
  * The menu review dialog opens over this page on arrival; closing it lands
  * here. "Review recipes" and a dish card open it again.
  */
-import { useCallback, useEffect, useLayoutEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { RecipePanel, type PanelSlot } from './RecipePanel';
 import { MENU_GRID, MENU_WEEK, MEALS, dayLabel, itemsInMeal, quarterWeekLabel, weekLabel, type Cell, type Meal, type Station } from './menuWeek';
 import { statusKey } from './StatusTags';
@@ -71,16 +71,20 @@ export function MenuWeek() {
   const panelItem = panelKept ? menuItems.find((i) => i.id === panelKept.itemId) : undefined;
   const panel = panelKept && panelItem ? { key: panelKept.key, slot: { item: panelItem, when: panelKept.when } as PanelSlot } : null;
 
+  // The menu scrolls inside its board (Figma 752:48691): once it moves, the page title,
+  // the site line and the café card details fold away and the week moves into the board's header
+  const scroller = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(() => keptScroll > 8);
+  const onScroll = () => setCompact((scroller.current?.scrollTop ?? 0) > 8);
+
   // Back from the full recipe: where the chef was. Leaving: remember the scroll
   useLayoutEffect(() => {
-    // The app puts the scroll back itself: the browser's own restore on Back would undo it
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    window.scrollTo(0, keptScroll);
-    const raf = requestAnimationFrame(() => window.scrollTo(0, keptScroll));
-    return () => cancelAnimationFrame(raf);
+    window.scrollTo(0, 0);
+    if (scroller.current) scroller.current.scrollTop = keptScroll;
   }, []);
   const openReview = (itemId?: string) => {
-    keptScroll = window.scrollY;
+    keptScroll = scroller.current?.scrollTop ?? 0;
     openMenu(itemId);
   };
   const visible = panel ? VISIBLE_CAFES_WITH_PANEL : VISIBLE_CAFES;
@@ -133,7 +137,7 @@ export function MenuWeek() {
   const canPublish = cafes.some((c) => ready(c) && !published.has(c.name));
 
   return (
-    <div className={`list-page menu-week ${panel ? 'with-panel' : ''}`}>
+    <div className={`list-page menu-week ${panel ? 'with-panel' : ''} ${compact ? 'compact' : ''}`}>
       {bookReview ? (
         <div className="list-banner md-typescale-body-medium" role="status">
           <md-icon aria-hidden="true">info</md-icon>
@@ -146,36 +150,44 @@ export function MenuWeek() {
         </div>
       ) : null}
 
-      <header className="list-head">
-        <div className="week-title">
-          <h1 className="md-typescale-headline-medium">Menu</h1>
-          <div className="week-nav" role="group" aria-label="Week">
-            <md-icon-button aria-label="Previous week" title="Only next week is planned in this prototype">
-              <md-icon>chevron_left</md-icon>
-            </md-icon-button>
-            <span className="md-typescale-label-large">{weekLabel()} · Next week</span>
-            <md-icon-button aria-label="Following week" title="Only next week is planned in this prototype">
-              <md-icon>chevron_right</md-icon>
-            </md-icon-button>
-          </div>
+      <div className="fold" aria-hidden={compact || undefined}>
+        <div>
+          <header className="list-head">
+            <div className="week-title">
+              <h1 className="md-typescale-headline-medium">Menu</h1>
+              <div className="week-nav" role="group" aria-label="Week">
+                <md-icon-button aria-label="Previous week" title="Only next week is planned in this prototype">
+                  <md-icon>chevron_left</md-icon>
+                </md-icon-button>
+                <span className="md-typescale-label-large">{weekLabel()} · Next week</span>
+                <md-icon-button aria-label="Following week" title="Only next week is planned in this prototype">
+                  <md-icon>chevron_right</md-icon>
+                </md-icon-button>
+              </div>
+            </div>
+            <md-filled-button disabled={!canPublish} onClick={publish}>
+              Publish week
+            </md-filled-button>
+          </header>
         </div>
-        <md-filled-button disabled={!canPublish} onClick={publish}>
-          Publish week
-        </md-filled-button>
-      </header>
+      </div>
 
       <section className="cafes" aria-labelledby="cafes-title">
-        <div className="cafes-head">
-          <h2 id="cafes-title" className="md-typescale-title-medium">
-            {MENU_WEEK.site} · {cafes.length} cafés
-          </h2>
-          <div className="cafes-arrows">
-            <md-icon-button aria-label="Previous cafés" disabled={cafeOffset === 0} onClick={() => setCafeOffset(0)}>
-              <md-icon>chevron_left</md-icon>
-            </md-icon-button>
-            <md-icon-button aria-label="More cafés" disabled={cafeOffset + visible >= cafes.length} onClick={() => setCafeOffset(cafes.length - visible)}>
-              <md-icon>chevron_right</md-icon>
-            </md-icon-button>
+        <div className="fold" aria-hidden={compact || undefined}>
+          <div>
+            <div className="cafes-head">
+              <h2 id="cafes-title" className="md-typescale-title-medium">
+                {MENU_WEEK.site} · {cafes.length} cafés
+              </h2>
+              <div className="cafes-arrows">
+                <md-icon-button aria-label="Previous cafés" disabled={cafeOffset === 0} onClick={() => setCafeOffset(0)}>
+                  <md-icon>chevron_left</md-icon>
+                </md-icon-button>
+                <md-icon-button aria-label="More cafés" disabled={cafeOffset + visible >= cafes.length} onClick={() => setCafeOffset(cafes.length - visible)}>
+                  <md-icon>chevron_right</md-icon>
+                </md-icon-button>
+              </div>
+            </div>
           </div>
         </div>
         <div className="cafe-cards">
@@ -201,13 +213,17 @@ export function MenuWeek() {
                   )
                 ) : null}
               </div>
-              <hr />
-              <p className="cafe-highlights md-typescale-body-medium">
-                <span>{c.dishes} dishes</span>
-                <span>
-                  B {c.meals[0]} · L {c.meals[1]} · D {c.meals[2]}
-                </span>
-              </p>
+              <div className="fold">
+                <div>
+                  <hr />
+                  <p className="cafe-highlights md-typescale-body-medium">
+                    <span>{c.dishes} dishes</span>
+                    <span>
+                      B {c.meals[0]} · L {c.meals[1]} · D {c.meals[2]}
+                    </span>
+                  </p>
+                </div>
+              </div>
             </article>
           ))}
         </div>
@@ -247,7 +263,19 @@ export function MenuWeek() {
                 <md-icon aria-hidden="true">arrow_drop_down</md-icon>
               </button>
             </div>
-            <p className="board-week md-typescale-label-large">{quarterWeekLabel()}</p>
+            {compact ? (
+              <div className="week-nav board-week-nav" role="group" aria-label="Week">
+                <md-icon-button aria-label="Previous week" title="Only next week is planned in this prototype">
+                  <md-icon>chevron_left</md-icon>
+                </md-icon-button>
+                <span className="md-typescale-label-large">{weekLabel()} · Next week</span>
+                <md-icon-button aria-label="Following week" title="Only next week is planned in this prototype">
+                  <md-icon>chevron_right</md-icon>
+                </md-icon-button>
+              </div>
+            ) : (
+              <p className="board-week md-typescale-label-large">{quarterWeekLabel()}</p>
+            )}
           </div>
 
           <div className="board-row board-days">
@@ -263,22 +291,24 @@ export function MenuWeek() {
             ))}
           </div>
 
-          {grid.stations.map((s) => (
-            <StationBlock
-              key={s.name}
-              station={s}
-              open={open.has(`${meal}:${s.name}`)}
-              onToggle={() => toggle(s.name)}
-              stateOf={stateOf}
-              selected={panel?.key ?? null}
-              onOpen={(id, slotName, day) => {
-                const item = menuItems.find((i) => i.id === id)!;
-                const { weekday, date } = dayLabel(day);
-                setPanel({ key: `${meal}:${s.name}:${slotName}:${day}`, itemId: item.id, when: `${weekday}, ${date} · ${meal} · ${s.name} · ${slotName}` });
-              }}
-              dishName={(id) => menuItems.find((i) => i.id === id)!.dish}
-            />
-          ))}
+          <div ref={scroller} className="board-scroll" onScroll={onScroll}>
+            {grid.stations.map((s) => (
+              <StationBlock
+                key={s.name}
+                station={s}
+                open={open.has(`${meal}:${s.name}`)}
+                onToggle={() => toggle(s.name)}
+                stateOf={stateOf}
+                selected={panel?.key ?? null}
+                onOpen={(id, slotName, day) => {
+                  const item = menuItems.find((i) => i.id === id)!;
+                  const { weekday, date } = dayLabel(day);
+                  setPanel({ key: `${meal}:${s.name}:${slotName}:${day}`, itemId: item.id, when: `${weekday}, ${date} · ${meal} · ${s.name} · ${slotName}` });
+                }}
+                dishName={(id) => menuItems.find((i) => i.id === id)!.dish}
+              />
+            ))}
+          </div>
         </div>
       </section>
       {panel ? <RecipePanel slot={panel.slot} onClose={closePanel} onOpenFull={openReview} /> : null}

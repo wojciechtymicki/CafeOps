@@ -57,13 +57,17 @@
 }
 
 @keyframes settings-in {
-  from { transform: translateX(-16px); opacity: 0; }
+  from {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .settings { animation: none; }
+  .settings {
+    animation: none;
+  }
 }
-
 
 .settings-head {
   display: flex;
@@ -256,14 +260,17 @@
 
 /* The item ‹ › just moved to */
 @keyframes issue-flash {
-  from { box-shadow: 0 0 0 3px var(--md-sys-color-error); }
-  to { box-shadow: 0 0 0 3px transparent; }
+  from {
+    box-shadow: 0 0 0 3px var(--md-sys-color-error);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
 }
 
 .issue-flash {
   animation: issue-flash 1.2s ease-out;
 }
-
 
 .header-back {
   align-self: start;
@@ -272,8 +279,6 @@
   --md-filled-tonal-icon-button-container-color: var(--md-sys-color-secondary-container);
   --md-filled-tonal-icon-button-icon-color: var(--md-sys-color-on-secondary-container);
 }
-
-
 
 .header-top {
   display: grid;
@@ -355,8 +360,6 @@
   align-items: center;
   gap: var(--md-sys-measurement-space50);
 }
-
-
 
 .header-icons {
   display: flex;
@@ -518,6 +521,8 @@
 .col-main,
 .col-side {
   display: grid;
+  /* The column sets the width; long one-line text (a dish name) truncates instead of widening it */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--md-sys-measurement-space50);
 }
 
@@ -562,7 +567,6 @@
   margin-top: var(--md-sys-measurement-space150);
 }
 
-
 .card-action {
   margin-left: auto;
 }
@@ -580,8 +584,6 @@
   border-radius: var(--md-sys-shape-corner-small);
   min-height: 44px;
 }
-
-
 
 .field-row {
   display: grid;
@@ -695,7 +697,9 @@
   field-sizing: content;
   outline: none;
   resize: none;
-  transition: border-color 100ms, background-color 100ms;
+  transition:
+    border-color 100ms,
+    background-color 100ms;
 }
 
 textarea.inl {
@@ -838,11 +842,13 @@ textarea.inl {
 }
 
 .more-menu md-menu-item:first-of-type {
-  border-radius: var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small);
+  border-radius: var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-extra-small)
+    var(--md-sys-shape-corner-extra-small);
 }
 
 .more-menu md-menu-item:last-of-type {
-  border-radius: var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium);
+  border-radius: var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-medium)
+    var(--md-sys-shape-corner-medium);
 }
 
 md-menu {
@@ -1272,6 +1278,7 @@ md-assist-chip {
 
 .dish-previews {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--md-sys-measurement-space200);
   /* MaitreG's cards sit on its app background */
   padding: var(--md-sys-measurement-space200);
@@ -1281,6 +1288,7 @@ md-assist-chip {
 
 .dish-preview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--md-sys-measurement-space100);
   margin: 0;
 }
@@ -1348,7 +1356,6 @@ md-assist-chip {
   align-items: center;
   gap: var(--md-sys-measurement-space100);
 }
-
 
 .empty-error {
   display: flex;
@@ -1495,7 +1502,6 @@ md-outlined-button.missing-btn {
 .settings-group md-text-button {
   justify-self: start;
 }
-
 
 /* Header icons: 48px row like the back button; ⋮ is a 48px target */
 .header-icons {

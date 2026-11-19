@@ -464,3 +464,106 @@ button.dish-card:focus-visible {
 .station-summary .summary-ok {
   color: var(--md-sys-color-on-surface-variant);
 }
+
+/* ---------- scroll view (Figma 752:48691) ---------- */
+
+/* The page is one screen tall; only the menu's stations scroll */
+.menu-week {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.menu-week > .list-banner,
+.menu-week > .fold,
+.menu-week > .cafes {
+  flex: none;
+}
+
+.menu-week .menu-section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-week .menu-board {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.board-head,
+.board-days {
+  flex: none;
+}
+
+.board-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Parts that fold away once the menu scrolls: a grid row from 1fr to 0fr */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 160ms;
+}
+
+.fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.menu-week.compact .fold {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Folded parts take their spacing with them: the cafés' grid gap stays and
+   stands in for the space the folded line leaves above the cards */
+
+.cafe-card > .fold {
+  margin-top: calc(-1 * var(--md-sys-measurement-space150));
+}
+
+.cafe-card > .fold > * {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-measurement-space150);
+}
+
+.cafe-card > .fold hr {
+  margin-top: var(--md-sys-measurement-space150);
+}
+
+.menu-week.compact .cafes {
+  row-gap: 0;
+  padding-top: var(--md-sys-measurement-space150);
+}
+
+.board-week-nav {
+  animation: rp-fade 160ms ease-out;
+}
+
+@keyframes rp-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold,
+  .board-week-nav {
+    transition: none;
+    animation: none;
+  }
+}

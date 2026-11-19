@@ -153,31 +153,25 @@ export function MenuReview() {
         <aside className="menu-queue" aria-label="Dishes on this week's menu">
           <div className="queue-head">
             <div className="queue-title-row">
-              <md-filled-tonal-icon-button class="queue-close" aria-label="Back to the menu" title="Back to the menu" onClick={closeMenuReview}>
-                <md-icon>arrow_back</md-icon>
+              <md-filled-tonal-icon-button class="queue-close" aria-label="Close and go back to the menu" title="Back to the menu" onClick={closeMenuReview}>
+                <md-icon>close</md-icon>
               </md-filled-tonal-icon-button>
-              {/* Where you are (Figma 749:48044): Menu / café, with the café and week switchers */}
+              {/* The café, with its switcher; ✕ goes back to the menu */}
               <div className="queue-where">
-                <nav aria-label="Breadcrumb">
-                  <h1 id="menu-review-title" className="queue-crumbs md-typescale-title-large">
-                    <button type="button" className="crumb-link" onClick={closeMenuReview}>
-                      Menu
-                    </button>
-                    <span aria-hidden="true">/</span>
-                    <button
-                      type="button"
-                      id="review-cafe"
-                      className="crumb-cafe"
-                      aria-haspopup="menu"
-                      aria-expanded={cafeMenu}
-                      aria-label={`Café: ${MENU_WEEK.cafe}. Change café`}
-                      onClick={() => setCafeMenu((o) => !o)}
-                    >
-                      {MENU_WEEK.cafe}
-                      <md-icon aria-hidden="true">arrow_drop_down</md-icon>
-                    </button>
-                  </h1>
-                </nav>
+                <h1 id="menu-review-title" className="queue-crumbs md-typescale-title-large">
+                  <button
+                    type="button"
+                    id="review-cafe"
+                    className="crumb-cafe"
+                    aria-haspopup="menu"
+                    aria-expanded={cafeMenu}
+                    aria-label={`Café: ${MENU_WEEK.cafe}. Change café`}
+                    onClick={() => setCafeMenu((o) => !o)}
+                  >
+                    {MENU_WEEK.cafe}
+                    <md-icon aria-hidden="true">arrow_drop_down</md-icon>
+                  </button>
+                </h1>
                 {/* The prototype has one café's menu for one week: the other choices don't go anywhere yet */}
                 <md-menu ref={cafeMenuRef} anchor="review-cafe" open={cafeMenu} positioning="popover" class="cafe-menu">
                   {CAFE_NAMES.map((name) => (

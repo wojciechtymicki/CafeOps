@@ -71,7 +71,7 @@
   flex: none;
 }
 
-/* Menu / café ▾ over the week switcher (Figma 749:48044); the first line sits
+/* Café ▾ (the breadcrumb is gone); the line sits
    where the recipe title's does, so the two share a baseline */
 .queue-where {
   min-width: 0;
