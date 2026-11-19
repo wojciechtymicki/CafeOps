@@ -1,0 +1,272 @@
+/* Dialogs over the menu review: import from Drive (ImportDialog.tsx, Figma 696:57975 /
+ * 696:58052) and choose a recipe (FindRecipeDialog.tsx). */
+
+.modal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: var(--md-sys-measurement-space300);
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--md-sys-color-scrim, #000) 32%, transparent);
+  animation: menu-dialog-fade 200ms ease-out;
+}
+
+.import-dialog,
+.find-dialog {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 100%;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  /* Elevation Light/3 */
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 30%),
+    0 4px 8px 3px rgb(0 0 0 / 15%);
+  animation: menu-dialog-in 250ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+/* 592px of content + 24px each side */
+.import-dialog {
+  width: 640px;
+  gap: var(--md-sys-measurement-space400);
+  padding: var(--md-sys-measurement-space300) var(--md-sys-measurement-space300) var(--md-sys-measurement-space400);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-layer,
+  .import-dialog,
+  .find-dialog {
+    animation: none;
+  }
+}
+
+/* ---------- stepper: 1 Link — 2 Reading — 3 … — 4 Summary ---------- */
+
+.import-steps {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space100);
+}
+
+.step-track {
+  width: 18px;
+  height: 1px;
+  background: var(--md-sys-color-outline-variant);
+}
+
+.step-num {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 10px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.step-label {
+  color: rgb(31 31 31 / 38%);
+}
+
+.import-steps .current .step-num {
+  border: 0;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.import-steps .current .step-label {
+  color: var(--md-sys-color-on-surface);
+}
+
+/* ---------- title, lead and the link field ---------- */
+
+.import-body {
+  display: grid;
+  gap: var(--md-sys-measurement-space300);
+  width: 592px;
+  max-width: 100%;
+}
+
+.import-text {
+  display: grid;
+  gap: var(--md-sys-measurement-space150);
+}
+
+.import-text h2,
+.import-text p {
+  margin: 0;
+}
+
+.import-text p {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.import-link,
+.find-search {
+  width: 100%;
+  --md-outlined-text-field-container-shape: var(--md-sys-shape-corner-extra-small);
+  --md-outlined-text-field-input-text-placeholder-color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------- actions: large (56px) buttons ---------- */
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--md-sys-measurement-space150);
+}
+
+.dialog-btn {
+  --md-text-button-container-height: 56px;
+  --md-text-button-leading-space: 24px;
+  --md-text-button-trailing-space: 24px;
+  --md-text-button-label-text-size: var(--md-sys-typescale-title-medium-size);
+  --md-text-button-label-text-line-height: var(--md-sys-typescale-title-medium-line-height);
+  --md-text-button-label-text-weight: var(--md-sys-typescale-title-medium-weight);
+  --md-filled-button-container-height: 56px;
+  --md-filled-button-leading-space: 24px;
+  --md-filled-button-trailing-space: 24px;
+  --md-filled-button-label-text-size: var(--md-sys-typescale-title-medium-size);
+  --md-filled-button-label-text-line-height: var(--md-sys-typescale-title-medium-line-height);
+  --md-filled-button-label-text-weight: var(--md-sys-typescale-title-medium-weight);
+  --md-filled-button-disabled-container-opacity: 0.1;
+}
+
+/* ---------- choose a recipe (960px) ---------- */
+
+.find-dialog {
+  width: 960px;
+  height: min(720px, 100%);
+  overflow: hidden;
+}
+
+.find-head {
+  display: grid;
+  gap: var(--md-sys-measurement-space200);
+  padding: var(--md-sys-measurement-space300) var(--md-sys-measurement-space300) var(--md-sys-measurement-space200);
+}
+
+.find-head h2 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The recipes: a white card that scrolls on its own */
+.find-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 var(--md-sys-measurement-space300);
+  padding: var(--md-sys-measurement-space100);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface);
+}
+
+.find-group {
+  position: sticky;
+  top: calc(-1 * var(--md-sys-measurement-space100));
+  z-index: 1;
+  margin: 0;
+  padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space150) var(--md-sys-measurement-space100);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.find-group + .find-row,
+section + section .find-group {
+  margin-top: 0;
+}
+
+.find-count {
+  margin-left: var(--md-sys-measurement-space50);
+  color: var(--md-sys-color-outline);
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space150);
+  min-height: 56px;
+  padding: var(--md-sys-measurement-space100) var(--md-sys-measurement-space200) var(--md-sys-measurement-space100) var(--md-sys-measurement-space100);
+  border-radius: var(--md-sys-shape-corner-large);
+  cursor: pointer;
+}
+
+.find-row:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+}
+
+.find-row.on {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.find-radio {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.find-row.on .find-radio {
+  color: var(--md-sys-color-primary);
+}
+
+.find-name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.find-name > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.find-meta {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.find-empty {
+  margin: 0;
+  padding: var(--md-sys-measurement-space300) var(--md-sys-measurement-space200);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.find-actions {
+  padding: var(--md-sys-measurement-space200) var(--md-sys-measurement-space300) var(--md-sys-measurement-space300);
+}
+
+.find-picked {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.find-picked strong {
+  color: var(--md-sys-color-on-surface);
+  font-weight: var(--md-sys-typescale-title-small-weight);
+}

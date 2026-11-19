@@ -72,12 +72,13 @@
 
 .queue-title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--md-sys-measurement-space75, 6px);
   min-height: 44px;
 }
 
 .queue-close {
+  margin-top: 6px;
   --md-filled-tonal-icon-button-container-width: 32px;
   --md-filled-tonal-icon-button-container-height: 32px;
   --md-filled-tonal-icon-button-icon-size: 20px;
@@ -85,9 +86,16 @@
 }
 
 .queue-title-row h1 {
+  min-width: 0;
+  display: grid;
+  gap: var(--md-sys-measurement-space50);
   margin: 0;
-  padding-inline: 5px;
+  /* The café name sits where the one-line title did (centred in 44px) */
+  padding: 8px 5px 0;
   color: var(--md-sys-color-on-surface);
+}
+
+.queue-title-row h1 > span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -117,28 +125,6 @@
   background: var(--md-sys-color-surface-container-low);
 }
 
-.queue-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--md-sys-measurement-space100);
-  padding: 0 var(--md-sys-measurement-space50) var(--md-sys-measurement-space100);
-}
-
-.select-all {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--md-sys-measurement-space50);
-  color: var(--md-sys-color-on-surface-variant);
-  cursor: pointer;
-}
-
-.certify-ticked {
-  --md-filled-tonal-button-container-height: 32px;
-  --md-filled-tonal-button-leading-space: 12px;
-  --md-filled-tonal-button-trailing-space: 12px;
-}
-
 .queue-list {
   display: grid;
   gap: 2px;
@@ -155,12 +141,7 @@
 .queue-item {
   display: flex;
   align-items: center;
-  border-radius: var(--md-sys-shape-corner-large);
-}
-
-.queue-item md-checkbox {
-  flex: none;
-  margin-left: var(--md-sys-measurement-space50);
+  border-radius: 16px;
 }
 
 .queue-item:hover {
@@ -175,7 +156,7 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  padding: 13px var(--md-sys-measurement-space150);
+  padding: var(--md-sys-measurement-space100) var(--md-sys-measurement-space150);
   border: 0;
   border-radius: inherit;
   background: none;
@@ -183,10 +164,6 @@
   text-align: left;
   font: inherit;
   cursor: pointer;
-}
-
-.queue-item md-checkbox + .queue-open {
-  padding-left: var(--md-sys-measurement-space50);
 }
 
 .queue-open:focus-visible {
@@ -199,9 +176,7 @@
 }
 
 .queue-dish {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .queue-meta {
@@ -230,8 +205,14 @@
   color: var(--md-ref-palette-red40);
 }
 
-.queue-status.status-certify .status-dot {
-  background: var(--md-sys-color-on-surface-variant);
+.status-icon {
+  --md-icon-size: 12px;
+  margin-right: 2px;
+  font-variation-settings: 'wght' 500;
+}
+
+.queue-status.status-certify {
+  color: var(--md-ref-palette-purple50);
 }
 
 .queue-status.status-done {
@@ -349,21 +330,129 @@
   }
 }
 
-/* A dish the menu lists but no recipe matches */
-.no-recipe {
-  display: grid;
-  justify-items: start;
-  gap: var(--md-sys-measurement-space150);
-  max-width: 560px;
-  padding: var(--md-sys-measurement-space400, 32px);
-  --md-icon-size: 32px;
+/* ---------- a dish the menu lists but no recipe matches (Figma 687:56027) ---------- */
+
+.no-recipe-page {
+  display: flex;
+  flex-direction: column;
 }
 
-.no-recipe md-icon {
+.no-recipe {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Same place as the recipe header's title, so it shares the week title's baseline */
+.no-recipe-head {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space75, 6px);
+  padding: 18px var(--md-sys-measurement-space200) var(--md-sys-measurement-space300);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface);
+}
+
+.no-recipe-head md-icon {
+  flex: none;
   color: var(--md-sys-color-error);
 }
 
-.no-recipe h2,
-.no-recipe p {
+.no-recipe-head h2 {
+  min-width: 0;
   margin: 0;
+  padding: 4px 5px;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.no-recipe-banner {
+  display: flex;
+  align-items: center;
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space50) var(--md-sys-measurement-space150);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.no-recipe-banner md-icon {
+  flex: none;
+  box-sizing: content-box;
+  padding: 12px var(--md-sys-measurement-space100) 12px var(--md-sys-measurement-space50);
+}
+
+.no-recipe-banner p {
+  flex: 1;
+  margin: 0;
+  padding: var(--md-sys-measurement-space100) 48px var(--md-sys-measurement-space100) var(--md-sys-measurement-space50);
+}
+
+.no-recipe-body {
+  flex: 1;
+  display: flex;
+  padding: var(--md-sys-measurement-space100);
+}
+
+.no-recipe-card {
+  flex: 1;
+  padding: var(--md-sys-measurement-space200);
+  border-radius: var(--md-sys-shape-corner-large-increased);
+  background: var(--md-sys-color-surface);
+}
+
+.fix-options {
+  display: grid;
+  gap: var(--md-sys-measurement-space50);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--md-sys-shape-corner-large-increased);
+  list-style: none;
+}
+
+.fix-option {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--md-sys-measurement-space200);
+  padding: var(--md-sys-measurement-space250, 20px);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container);
+}
+
+.fix-text {
+  display: flex;
+  gap: var(--md-sys-measurement-space125, 10px);
+  flex: 0 1 490px;
+  min-width: 0;
+}
+
+.fix-text md-icon {
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.fix-text > div {
+  display: grid;
+  gap: var(--md-sys-measurement-space50);
+}
+
+.fix-text h3,
+.fix-text p {
+  margin: 0;
+}
+
+.fix-text h3 {
+  color: var(--md-sys-color-on-surface);
+}
+
+.fix-text p {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* 40px button in a 48px slot */
+.fix-action {
+  flex: none;
+  margin-block: 4px;
 }

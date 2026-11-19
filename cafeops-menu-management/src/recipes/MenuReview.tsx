@@ -8,16 +8,16 @@
  * Ready (certified). Right: the selected dish's recipe page, compact, so you can fix
  * and certify without leaving the list. ← → step through the dishes.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MdOutlinedSelect } from '@material/web/select/outlined-select.js';
-import { useMdEvent } from '../design-system';
+import { useEffect, useRef, useState } from 'react';
+import { FindRecipeDialog } from './FindRecipeDialog';
 import { GooglerTab } from './GooglerTab';
+import { ImportDialog, type ImportKind } from './ImportDialog';
 import { KitchenTab } from './KitchenTab';
 import { MENU_WEEK, dayNames, weekLabel, type MenuItem } from './menuWeek';
 import { RecipeHeader } from './RecipeHeader';
 import { ScrollRoot } from './useCollapseOnScroll';
 import { statusKey } from './StatusTags';
-import { RECIPE_LIST, useRecipeStore } from './store';
+import { useRecipeStore } from './store';
 import './list.css';
 import './menu.css';
 
@@ -43,8 +43,7 @@ const EMPTY: Record<Group, string> = {
 };
 
 export function MenuReview() {
-  const { menuItems, menuItemId, openMenu, setMenuOrder, statusOf, certify, snapshot, restore, showSnack, settings, tab, selectedId, closeMenuReview } =
-    useRecipeStore();
+  const { menuItems, menuItemId, openMenu, setMenuOrder, statusOf, settings, tab, selectedId, closeMenuReview } = useRecipeStore();
   const dialog = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLElement>(null);
 
@@ -74,38 +73,26 @@ export function MenuReview() {
     const s = statusOf(item.recipeId);
     const k = statusKey(s);
     if (k === 'review') return { item, group: 'fix', label: `${s.issues} ${s.issues === 1 ? 'issue' : 'issues'}` };
-    return k === 'certified' ? { item, group: 'done', label: 'Certified' } : { item, group: 'certify', label: 'Not certified' };
+    return k === 'certified' ? { item, group: 'done', label: 'Ready' } : { item, group: 'certify', label: 'Not certified' };
   });
   const count = (g: Group) => rows.filter((r) => r.group === g).length;
 
   // One group at a time; open on the dish's group (from a dish card), else the first that has work in it
   const [filter, setFilter] = useState<Group>(() => rows.find((r) => r.item.id === menuItemId)?.group ?? GROUPS.find((g) => count(g.key))?.key ?? 'fix');
-  const [checked, setChecked] = useState<Set<string>>(new Set());
   const shownRows = rows.filter((r) => r.group === filter);
   const shown = shownRows.map((r) => r.item.id);
 
   // ← → follow the list as shown
   useEffect(() => setMenuOrder(shown), [shown.join(), setMenuOrder]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Ticks only count for dishes still waiting to be certified
-  const toCertify = rows.filter((r) => r.group === 'certify');
-  const ticked = toCertify.filter((r) => checked.has(r.item.id));
-  const toggle = (id: string) =>
-    setChecked((c) => {
-      const n = new Set(c);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
-  const certifyTicked = () => {
-    const ids = [...new Set(ticked.map((r) => r.item.recipeId!))];
-    const snap = snapshot(ids);
-    const n = certify(ids);
-    setChecked(new Set());
-    if (n) showSnack(`${n} ${n === 1 ? 'recipe' : 'recipes'} certified`, () => restore(snap));
-  };
-
   const current = rows.find((r) => r.item.id === menuItemId) ?? shownRows[0] ?? rows[0];
+
+  // A tab shows its own dishes: switching opens the first one, so Ready never shows a recipe still to certify
+  const showGroup = (g: Group) => {
+    setFilter(g);
+    const first = rows.find((r) => r.group === g);
+    if (first && current.group !== g) openMenu(first.item.id);
+  };
 
   return (
     <div className="menu-dialog-layer">
@@ -116,8 +103,9 @@ export function MenuReview() {
               <md-filled-tonal-icon-button class="queue-close" aria-label="Close menu review" title="Close (Esc)" onClick={closeMenuReview}>
                 <md-icon>close</md-icon>
               </md-filled-tonal-icon-button>
-              <h1 id="menu-review-title" className="md-typescale-title-large">
-                {weekLabel()} · {MENU_WEEK.cafe}
+              <h1 id="menu-review-title">
+                <span className="md-typescale-title-large">{MENU_WEEK.cafe}</span>
+                <span className="md-typescale-title-medium">{weekLabel()}</span>
               </h1>
             </div>
             <div className="queue-chips" role="radiogroup" aria-label="Show">
@@ -128,7 +116,7 @@ export function MenuReview() {
                   role="radio"
                   className={`filter-chip md-typescale-label-large ${filter === g.key ? 'on' : ''}`}
                   aria-checked={filter === g.key}
-                  onClick={() => setFilter(g.key)}
+                  onClick={() => showGroup(g.key)}
                 >
                   {filter === g.key ? <md-icon aria-hidden="true">check</md-icon> : null}
                   {g.title} {count(g.key)}
@@ -138,39 +126,26 @@ export function MenuReview() {
           </div>
 
           <div className="queue-card">
-            {filter === 'certify' && toCertify.length ? (
-              <div className="queue-actions">
-                <label className="select-all md-typescale-label-large">
-                  <md-checkbox
-                    aria-label="Select all to certify"
-                    checked={ticked.length === toCertify.length}
-                    indeterminate={ticked.length > 0 && ticked.length < toCertify.length}
-                    onChange={() => setChecked(ticked.length === toCertify.length ? new Set() : new Set(toCertify.map((r) => r.item.id)))}
-                  />
-                  Select all
-                </label>
-                <md-filled-tonal-button class="certify-ticked" disabled={!ticked.length} onClick={certifyTicked}>
-                  {ticked.length ? `Certify ${ticked.length}` : 'Certify'}
-                </md-filled-tonal-button>
-              </div>
-            ) : null}
             {shownRows.length ? (
               <ul className="queue-list" aria-label={GROUPS.find((g) => g.key === filter)!.title}>
                 {shownRows.map((r) => (
                   <li key={r.item.id} className={`queue-item ${r.item.id === current.item.id ? 'current' : ''}`}>
-                    {filter === 'certify' ? (
-                      <md-checkbox aria-label={`Select ${r.item.dish}`} checked={checked.has(r.item.id)} onChange={() => toggle(r.item.id)} />
-                    ) : null}
                     <button
                       type="button"
                       className="queue-open"
                       aria-current={r.item.id === current.item.id ? 'true' : undefined}
                       onClick={() => openMenu(r.item.id)}
                     >
-                      <span className="md-typescale-body-large queue-dish">{r.item.dish}</span>
+                      <span className="md-typescale-title-small queue-dish">{r.item.dish}</span>
                       <span className="md-typescale-body-small queue-meta">
                         <span className={`queue-status md-typescale-label-medium status-${r.group}`}>
-                          <span className="status-dot" aria-hidden="true" />
+                          {r.item.recipeId ? (
+                            <span className="status-dot" aria-hidden="true" />
+                          ) : (
+                            <md-icon class="status-icon" aria-hidden="true">
+                              search_off
+                            </md-icon>
+                          )}
                           {r.label}
                         </span>
                         {' · '}
@@ -194,7 +169,7 @@ export function MenuReview() {
               <div className="recipe-body">{tab === 'kitchen' ? <KitchenTab /> : <GooglerTab />}</div>
             </main>
           ) : (
-            <main ref={pane} className="recipe-page in-menu" key={current.item.id}>
+            <main ref={pane} className="recipe-page in-menu no-recipe-page" key={current.item.id}>
               <NoRecipe item={current.item} />
             </main>
           )}
@@ -204,36 +179,73 @@ export function MenuReview() {
   );
 }
 
-/** The menu names a dish no recipe matched: say so and let the user pick one. */
+/**
+ * The menu names a dish no CafeOps recipe matched (Figma 687:56027). Three ways
+ * to fix it: choose a recipe, upload the book it's in, or fix the menu and
+ * upload it again.
+ */
 function NoRecipe({ item }: { item: MenuItem }) {
+  const [finding, setFinding] = useState(false);
+  const [upload, setUpload] = useState<ImportKind | null>(null);
+  const options: { icon: string; title: string; text: string; action: string; actionIcon?: string; run: () => void }[] = [
+    {
+      icon: 'find_in_page',
+      title: 'Choose from CafeOps recipes',
+      text: 'Use this if the recipe is already in CafeOps but the menu points to it by a different name or ID.',
+      action: 'Choose recipe',
+      run: () => setFinding(true),
+    },
+    {
+      icon: 'link_off',
+      title: 'Upload its recipe book',
+      text: 'Use this if the recipe is in a book you haven’t uploaded. Its recipes are added to CafeOps and this dish links automatically.',
+      action: 'Upload recipe book',
+      run: () => setUpload('book'),
+    },
+    {
+      icon: 'upload_file',
+      title: 'Fix the menu and re-upload',
+      text: 'Use this if the spreadsheet has a typo or the wrong recipe. Correct it and upload the menu again.',
+      action: 'Re-upload menu',
+      actionIcon: 'link',
+      run: () => setUpload('menu'),
+    },
+  ];
   return (
-    <div className="recipe-body">
-      <div className="card no-recipe">
+    <div className="no-recipe">
+      <header className="no-recipe-head">
         <md-icon aria-hidden="true">link_off</md-icon>
         <h2 className="md-typescale-title-large">{item.dish}</h2>
-        <p className="md-typescale-body-medium muted">
+      </header>
+      <div className="no-recipe-banner" role="status">
+        <md-icon aria-hidden="true">info</md-icon>
+        <p className="md-typescale-body-medium">
           The menu lists this dish, but no recipe in your books matches it. Choose the recipe to use. If it isn’t there yet, import its recipe book first.
         </p>
-        <RecipePicker item={item} />
       </div>
+      <div className="no-recipe-body">
+        <div className="no-recipe-card">
+          <ul className="fix-options" aria-label="Ways to fix">
+            {options.map((o) => (
+              <li key={o.title} className="fix-option">
+                <div className="fix-text">
+                  <md-icon aria-hidden="true">{o.icon}</md-icon>
+                  <div>
+                    <h3 className="md-typescale-title-medium">{o.title}</h3>
+                    <p className="md-typescale-body-medium">{o.text}</p>
+                  </div>
+                </div>
+                <md-filled-tonal-button class="fix-action" hasIcon={!!o.actionIcon} onClick={o.run}>
+                  {o.actionIcon ? <md-icon slot="icon">{o.actionIcon}</md-icon> : null}
+                  {o.action}
+                </md-filled-tonal-button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      {finding ? <FindRecipeDialog item={item} onClose={() => setFinding(false)} /> : null}
+      {upload ? <ImportDialog kind={upload} onClose={() => setUpload(null)} /> : null}
     </div>
-  );
-}
-
-function RecipePicker({ item, onDone }: { item: MenuItem; onDone?: () => void }) {
-  const { linkRecipe } = useRecipeStore();
-  const ref = useMdEvent<MdOutlinedSelect>('change', (el) => {
-    if (el.value) linkRecipe(item.id, el.value);
-    onDone?.();
-  });
-  const options = useMemo(() => RECIPE_LIST.filter((r) => !r.tab.includes('(sub)') && r.usedIn.length === 0), []);
-  return (
-    <md-outlined-select ref={ref} label="Recipe" value={item.recipeId ?? ''} class="recipe-picker" menuPositioning="fixed">
-      {options.map((r) => (
-        <md-select-option key={r.id} value={r.id} selected={r.id === item.recipeId}>
-          <div slot="headline">{r.title}</div>
-        </md-select-option>
-      ))}
-    </md-outlined-select>
   );
 }
