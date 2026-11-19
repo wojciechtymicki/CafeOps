@@ -444,3 +444,23 @@ button.dish-card:focus-visible {
   color: var(--md-ref-palette-yellow80);
   font-variation-settings: 'FILL' 1;
 }
+
+/* Right of the station name: dishes this week and what blocks publishing */
+.station-summary {
+  flex: none;
+  align-items: flex-end;
+  margin-left: var(--md-sys-measurement-space300);
+  text-align: right;
+}
+
+.station-summary .summary-review {
+  color: var(--md-ref-palette-red40);
+}
+
+.station-summary .summary-warn {
+  color: var(--md-ref-palette-yellow50);
+}
+
+.station-summary .summary-ok {
+  color: var(--md-sys-color-on-surface-variant);
+}

@@ -70,6 +70,10 @@ interface Store {
   statusOf: (id: string) => RecipeStatus;
   /** A recipe's current title (edits applied). */
   titleOf: (id: string) => string;
+  /** Any recipe as it stands now (edits and simulation applied), for read-only views. */
+  recipeOf: (id: string) => Recipe;
+  /** How many CafeOps values on any recipe still wait to be accepted. */
+  pendingOf: (id: string) => number;
   list: ListState;
   setList: (patch: Partial<ListState>) => void;
   /** The prototype settings sheet (testing only, not part of the app). */
@@ -359,6 +363,8 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     issuesOf,
     statusOf,
     titleOf,
+    recipeOf: (id) => edits[id] ?? baseOf(id),
+    pendingOf: (id) => cafeOpsKeys(edits[id] ?? baseOf(id)).length,
     list,
     setList: (patch) => setListState((cur) => ({ ...cur, ...patch })),
     settingsOpen,

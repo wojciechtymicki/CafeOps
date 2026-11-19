@@ -7,7 +7,8 @@
  * The menu review dialog opens over this page on arrival; closing it lands
  * here. "Review recipes" and a dish card open it again.
  */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { RecipePanel, type PanelSlot } from './RecipePanel';
 import { MENU_GRID, MENU_WEEK, MEALS, dayLabel, itemsInMeal, quarterWeekLabel, weekLabel, type Cell, type Meal, type Station } from './menuWeek';
 import { statusKey } from './StatusTags';
 import { RECIPE_LIST, useRecipeStore } from './store';
@@ -31,7 +32,9 @@ const OTHER_CAFES: Cafe[] = [
   { name: 'Sixth Street Commons', review: 0, notCertified: 0, dishes: 104, meals: [26, 48, 30] },
   { name: 'Lakeside Pantry', review: 2, notCertified: 11, dishes: 88, meals: [22, 40, 26] },
 ];
+// Four cards fit the full width; three while the recipe panel narrows the page
 const VISIBLE_CAFES = 4;
+const VISIBLE_CAFES_WITH_PANEL = 3;
 
 export function MenuWeek() {
   const { menuItems, statusOf, openMenu, showSnack } = useRecipeStore();
@@ -39,6 +42,10 @@ export function MenuWeek() {
   const [open, setOpen] = useState<Set<string>>(() => new Set(['Lunch:Hot line']));
   const [cafeOffset, setCafeOffset] = useState(0);
   const [published, setPublished] = useState<Set<string>>(new Set());
+  // The dish whose recipe shows in the side panel, and which slot it was opened from
+  const [panel, setPanel] = useState<{ slot: PanelSlot; key: string } | null>(null);
+  const closePanel = useCallback(() => setPanel(null), []);
+  const visible = panel ? VISIBLE_CAFES_WITH_PANEL : VISIBLE_CAFES;
 
   const stateOf = (itemId: string): DishState => {
     const item = menuItems.find((i) => i.id === itemId)!;
@@ -88,7 +95,7 @@ export function MenuWeek() {
   const canPublish = cafes.some((c) => ready(c) && !published.has(c.name));
 
   return (
-    <div className="list-page menu-week">
+    <div className={`list-page menu-week ${panel ? 'with-panel' : ''}`}>
       {bookReview ? (
         <div className="list-banner md-typescale-body-medium" role="status">
           <md-icon aria-hidden="true">info</md-icon>
@@ -128,17 +135,13 @@ export function MenuWeek() {
             <md-icon-button aria-label="Previous cafés" disabled={cafeOffset === 0} onClick={() => setCafeOffset(0)}>
               <md-icon>chevron_left</md-icon>
             </md-icon-button>
-            <md-icon-button
-              aria-label="More cafés"
-              disabled={cafeOffset + VISIBLE_CAFES >= cafes.length}
-              onClick={() => setCafeOffset(cafes.length - VISIBLE_CAFES)}
-            >
+            <md-icon-button aria-label="More cafés" disabled={cafeOffset + visible >= cafes.length} onClick={() => setCafeOffset(cafes.length - visible)}>
               <md-icon>chevron_right</md-icon>
             </md-icon-button>
           </div>
         </div>
         <div className="cafe-cards">
-          {cafes.slice(cafeOffset, cafeOffset + VISIBLE_CAFES).map((c) => (
+          {cafes.slice(cafeOffset, cafeOffset + visible).map((c) => (
             <article
               key={c.name}
               className={`cafe-card ${c.name === MENU_WEEK.cafe ? 'selected' : ''}`}
@@ -229,12 +232,18 @@ export function MenuWeek() {
               open={open.has(`${meal}:${s.name}`)}
               onToggle={() => toggle(s.name)}
               stateOf={stateOf}
-              onOpen={openMenu}
+              selected={panel?.key ?? null}
+              onOpen={(id, slotName, day) => {
+                const item = menuItems.find((i) => i.id === id)!;
+                const { weekday, date } = dayLabel(day);
+                setPanel({ key: `${meal}:${s.name}:${slotName}:${day}`, slot: { item, when: `${weekday}, ${date} · ${meal} · ${s.name} · ${slotName}` } });
+              }}
               dishName={(id) => menuItems.find((i) => i.id === id)!.dish}
             />
           ))}
         </div>
       </section>
+      {panel ? <RecipePanel slot={panel.slot} onClose={closePanel} /> : null}
     </div>
   );
 }
@@ -244,6 +253,7 @@ function StationBlock({
   open,
   onToggle,
   stateOf,
+  selected,
   onOpen,
   dishName,
 }: {
@@ -251,9 +261,15 @@ function StationBlock({
   open: boolean;
   onToggle: () => void;
   stateOf: (id: string) => DishState;
-  onOpen: (id: string) => void;
+  /** "Lunch:Hot line:Protein:1", the slot whose recipe is in the side panel */
+  selected: string | null;
+  onOpen: (id: string, slot: string, day: number) => void;
   dishName: (id: string) => string;
 }) {
+  // Every scheduled slot this week (a dish served on 3 days counts 3 times, as on the board)
+  const served = station.slots.flatMap((sl) => sl.cells.filter((c) => c.item).map((c) => stateOf(c.item!).kind));
+  const review = served.filter((k) => k === 'issues' || k === 'no-recipe').length;
+  const notCertified = served.filter((k) => k === 'not-certified').length;
   return (
     <div className="station">
       <button type="button" className="station-head" aria-expanded={open} onClick={onToggle}>
@@ -272,6 +288,21 @@ function StationBlock({
             <span className="md-typescale-body-small">{station.pickup}</span>
           </span>
         ) : null}
+        {/* What's served across the week, and what still blocks publishing (Figma 683:48284) */}
+        <span className="station-text station-summary">
+          <span className="md-typescale-title-small">
+            {served.length} {served.length === 1 ? 'dish' : 'dishes'}
+          </span>
+          {review || notCertified ? (
+            <span className="md-typescale-body-small">
+              {review ? <span className="summary-review">{review} require review</span> : null}
+              {review && notCertified ? ' · ' : null}
+              {notCertified ? <span className="summary-warn">{notCertified} not certified</span> : null}
+            </span>
+          ) : (
+            <span className="md-typescale-body-small summary-ok">{served.length ? 'All certified' : 'Nothing scheduled'}</span>
+          )}
+        </span>
       </button>
       {open ? (
         <div className="station-schedule">
@@ -292,7 +323,14 @@ function StationBlock({
                 <span className="md-typescale-body-small">{sl.repeat}</span>
               </div>
               {sl.cells.map((c, d) => (
-                <DishCard key={d} cell={c} stateOf={stateOf} onOpen={onOpen} dishName={dishName} />
+                <DishCard
+                  key={d}
+                  cell={c}
+                  stateOf={stateOf}
+                  selected={!!selected && selected.endsWith(`:${station.name}:${sl.name}:${d}`)}
+                  onOpen={(id) => onOpen(id, sl.name, d)}
+                  dishName={dishName}
+                />
               ))}
             </div>
           ))}
@@ -305,11 +343,13 @@ function StationBlock({
 function DishCard({
   cell,
   stateOf,
+  selected,
   onOpen,
   dishName,
 }: {
   cell: Cell;
   stateOf: (id: string) => DishState;
+  selected: boolean;
   onOpen: (id: string) => void;
   dishName: (id: string) => string;
 }) {
@@ -323,7 +363,13 @@ function DishCard({
   const id = cell.item;
   const st = stateOf(id);
   return (
-    <button type="button" className="dish-card" onClick={() => onOpen(id)} title={`Review ${dishName(id)}`}>
+    <button
+      type="button"
+      className={`dish-card ${selected ? 'selected' : ''}`}
+      aria-pressed={selected}
+      onClick={() => onOpen(id)}
+      title={`Show the recipe for ${dishName(id)}`}
+    >
       <span className="dish-name md-typescale-title-small">{dishName(id)}</span>
       <span className="dish-status">
         {st.kind === 'certified' ? (
