@@ -45,9 +45,9 @@
   width: 350px;
   height: 100%;
   box-sizing: border-box;
-  /* 14px on top puts the week title on the recipe title's baseline: both
-     headers are fixed in the dialog (the recipe header stays compact) */
-  padding: 14px var(--md-sys-measurement-space200) var(--md-sys-measurement-space200);
+  /* 8px, then the title row's 8px: the café name's line starts 16px down, like the
+     recipe title's, so the two share a baseline (Figma 749:48042) */
+  padding: var(--md-sys-measurement-space100) var(--md-sys-measurement-space200) var(--md-sys-measurement-space200);
   background: var(--md-sys-color-surface-container-high);
 }
 
@@ -60,11 +60,10 @@
   display: flex;
   align-items: flex-start;
   gap: var(--md-sys-measurement-space75, 6px);
-  min-height: 44px;
+  padding-top: var(--md-sys-measurement-space100);
 }
 
 .queue-close {
-  margin-top: 6px;
   --md-filled-tonal-icon-button-container-width: 32px;
   --md-filled-tonal-icon-button-container-height: 32px;
   --md-filled-tonal-icon-button-icon-size: 20px;
@@ -78,7 +77,7 @@
   display: grid;
   justify-items: start;
   gap: var(--md-sys-measurement-space150);
-  padding: 8px 5px 0;
+  padding: 0 5px;
 }
 
 .queue-crumbs {
@@ -239,7 +238,7 @@
 }
 
 .queue-status.status-certify {
-  color: var(--md-ref-palette-purple50);
+  color: var(--md-ref-palette-yellow60);
 }
 
 .queue-status.status-done {
@@ -267,6 +266,11 @@
 .in-menu .recipe-header {
   padding-top: 12px;
   margin-bottom: calc((36px + var(--bar-lost)) * var(--collapse));
+}
+
+/* Title large at the top of its 48px row (Figma 749:48073), so its line starts 16px down, level with the café's */
+.in-menu .recipe-header .title-row {
+  align-items: flex-start;
 }
 
 .in-menu .recipe-header .title-row .inl {
@@ -484,21 +488,57 @@
   margin-block: 4px;
 }
 
-/* Ready: a station heading over its dishes */
+/* A station heading over its dishes (Figma 774:53512): 2px over its cards, 6px under the station before */
 .queue-station {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: var(--md-sys-measurement-space150) var(--md-sys-measurement-space50) var(--md-sys-measurement-space75, 6px);
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space125, 10px) 0;
   color: var(--md-sys-color-on-surface-variant);
 }
 
 .queue-station:first-child {
-  padding-top: var(--md-sys-measurement-space50);
+  padding-top: 0;
 }
 
 .queue-station-count {
   color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Search: 6px under the week and meal, the chips 20px under it (Figma 767:53239) */
+.queue-search {
+  width: 100%;
+  margin-top: calc(6px - var(--md-sys-measurement-space250, 20px));
+}
+
+/* Matches at the other meals, under the list */
+.queue-elsewhere {
+  display: grid;
+  justify-items: start;
+  margin-top: var(--md-sys-measurement-space100);
+  padding: 0 var(--md-sys-measurement-space50);
+}
+
+.queue-elsewhere-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space50);
+  height: 40px;
+  padding: 0 var(--md-sys-measurement-space150);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: none;
+  color: var(--md-sys-color-primary);
+  cursor: pointer;
+  --md-icon-size: 18px;
+}
+
+.queue-elsewhere-link:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+
+.queue-elsewhere-link:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
 }
 
 /* Week and meal: two outlined 32px pills in 48px rows, 6px under the breadcrumb (Figma 752:48685) */

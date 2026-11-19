@@ -275,6 +275,42 @@
   outline: 2px solid var(--md-sys-color-primary);
 }
 
+/* Search bar, small (Figma 767:53226): 40px, a lighter fill, body small */
+.list-search.small {
+  height: 40px;
+  padding: 0 var(--md-sys-measurement-space100) 0 var(--md-sys-measurement-space75, 6px);
+  background: var(--md-sys-color-surface-container-low);
+  --md-icon-size: 18px;
+}
+
+.list-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  --md-icon-size: 18px;
+}
+
+.search-clear:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+}
+
 /* ---------- table ---------- */
 
 /*
@@ -432,7 +468,10 @@
 
 /* Hover and selection sit on top of the row colour */
 .list-table tbody tr:hover {
-  background-image: linear-gradient(color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent), color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent));
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent),
+    color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent)
+  );
 }
 
 .list-table tbody tr.selected {

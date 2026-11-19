@@ -4,13 +4,13 @@
  * first, then every recipe; search narrows both. ↑ ↓ move, Enter uses the recipe.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MdOutlinedTextField } from '@material/web/textfield/outlined-text-field.js';
 import { ModalLayer } from './ImportDialog';
 import { dayNames, type MenuItem } from './menuWeek';
 import { StatusTags } from './StatusTags';
 import { RECIPE_LIST, useRecipeStore } from './store';
 import type { ImportedRecipe } from './types';
 import './dialogs.css';
+import './list.css';
 
 const STOP = new Set(['a', 'an', 'and', 'the', 'with', 'of', 'in', 'on', 'v', 'basic']);
 const words = (s: string) =>
@@ -43,7 +43,7 @@ export function FindRecipeDialog({ item, onClose }: { item: MenuItem; onClose: (
   const { linkRecipe, showSnack, statusOf, titleOf } = useRecipeStore();
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
-  const field = useRef<MdOutlinedTextField>(null);
+  const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -119,17 +119,24 @@ export function FindRecipeDialog({ item, onClose }: { item: MenuItem; onClose: (
               {item.station} · {item.days.length} {item.days.length === 1 ? 'service' : 'services'} · {dayNames(item.days)}
             </p>
           </div>
-          <md-outlined-text-field
-            ref={field}
-            class="find-search"
-            placeholder="Search by name, category or number"
-            aria-label="Search CafeOps recipes"
-            aria-controls="find-list"
-            value={query}
-            onInput={(e) => setQuery(e.currentTarget.value)}
-          >
-            <md-icon slot="leading-icon">search</md-icon>
-          </md-outlined-text-field>
+          <label className="list-search find-search">
+            <md-icon aria-hidden="true">search</md-icon>
+            <input
+              ref={field}
+              type="search"
+              className="md-typescale-body-medium"
+              placeholder="Search recipes"
+              aria-label="Search CafeOps recipes by name, category or number"
+              aria-controls="find-list"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query ? (
+              <button type="button" className="search-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+                <md-icon aria-hidden="true">close</md-icon>
+              </button>
+            ) : null}
+          </label>
         </div>
 
         <div ref={list} id="find-list" className="find-list" role="listbox" aria-label="CafeOps recipes">

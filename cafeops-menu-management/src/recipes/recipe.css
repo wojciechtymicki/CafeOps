@@ -243,19 +243,24 @@
   height: 28px;
   border: 0;
   border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-error);
-  color: var(--md-sys-color-on-error);
+  /* Plain chevrons on the banner (Figma 749:48124) */
+  background: none;
+  color: var(--md-sys-color-on-error-container);
   cursor: pointer;
   --md-icon-size: 14px;
 }
 
 .error-step:hover {
-  background: color-mix(in srgb, var(--md-sys-color-error) 88%, var(--md-sys-color-on-error));
+  background: color-mix(in srgb, var(--md-sys-color-on-error-container) 8%, transparent);
+}
+
+.error-step:active {
+  background: color-mix(in srgb, var(--md-sys-color-on-error-container) 12%, transparent);
 }
 
 .error-step:focus-visible {
-  outline: 2px solid var(--md-sys-color-error);
-  outline-offset: 2px;
+  outline: 2px solid var(--md-sys-color-on-error-container);
+  outline-offset: 0;
 }
 
 /* The item ‹ › just moved to */

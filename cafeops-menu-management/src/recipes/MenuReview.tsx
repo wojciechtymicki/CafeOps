@@ -52,7 +52,7 @@ const EMPTY: Record<Group, string> = {
 };
 
 export function MenuReview() {
-  const { menuItems, menuItemId, openMenu, setMenuOrder, statusOf, settings, tab, selectedId, closeMenuReview } = useRecipeStore();
+  const { menuItems, menuItemId, openMenu, setMenuOrder, statusOf, settings, tab, selectedId, closeMenuReview, titleOf } = useRecipeStore();
   const dialog = useRef<HTMLDivElement>(null);
   const [cafeMenu, setCafeMenu] = useState(false);
   const [mealMenu, setMealMenu] = useState(false);
@@ -89,11 +89,24 @@ export function MenuReview() {
       if (k === 'review') return { item, group: 'fix', label: `${s.issues} ${s.issues === 1 ? 'issue' : 'issues'}` };
       return k === 'certified' ? { item, group: 'done', label: 'Ready' } : { item, group: 'certify', label: 'Not certified' };
     });
-  const count = (g: Group) => rows.filter((r) => r.group === g).length;
+
+  // Search (Figma 767:53239) looks through all three tabs of this meal: by dish name or its recipe's title.
+  // The tab counts become match counts, so you can see where the dish is
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const matches = (item: MenuItem) => !q || `${item.dish} ${item.recipeId ? titleOf(item.recipeId) : ''}`.toLowerCase().includes(q);
+  const found = rows.filter((r) => matches(r.item));
+  const count = (g: Group) => found.filter((r) => r.group === g).length;
+  // Matches served at the other meals, to switch to
+  const elsewhere = q
+    ? MEALS.filter((m) => m !== meal)
+        .map((m) => ({ meal: m, n: menuItems.filter((it) => itemsInMeal(m).includes(it.id) && matches(it)).length }))
+        .filter((x) => x.n)
+    : [];
 
   // One group at a time; open on the dish's group (from a dish card), else the first that has work in it
   const [filter, setFilter] = useState<Group>(() => rows.find((r) => r.item.id === menuItemId)?.group ?? GROUPS.find((g) => count(g.key))?.key ?? 'fix');
-  const inGroup = rows.filter((r) => r.group === filter);
+  const inGroup = found.filter((r) => r.group === filter);
   // Every tab reads like the menu: grouped by station, in menu order (← → follow it too)
   const shownRows = STATIONS.flatMap((st) => inGroup.filter((r) => stationOf(r.item) === st));
   const shown = shownRows.map((r) => r.item.id);
@@ -121,6 +134,13 @@ export function MenuReview() {
     if (next) openMenu(next);
   }, [shown.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Nothing matches in this tab but something does in another: show that one
+  useEffect(() => {
+    if (!q || count(filter)) return;
+    const g = GROUPS.find((x) => count(x.key));
+    if (g) setFilter(g.key);
+  }, [q, meal]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The dish being reviewed stays in view in the list (it can be far down when opened from the menu)
   useEffect(() => {
     dialog.current?.querySelector('.queue-item.current')?.scrollIntoView({ block: 'nearest' });
@@ -132,7 +152,7 @@ export function MenuReview() {
     setKeptMeal(m);
     if (itemsInMeal(m).includes(current.item.id)) return;
     const ids = new Set(itemsInMeal(m));
-    const first = STATIONS.flatMap((st) => menuItems.filter((it) => ids.has(it.id) && stationOf(it) === st)).find((it) => {
+    const first = STATIONS.flatMap((st) => menuItems.filter((it) => ids.has(it.id) && stationOf(it) === st && matches(it))).find((it) => {
       if (!it.recipeId) return filter === 'fix';
       const k = statusKey(statusOf(it.recipeId));
       return (k === 'review' ? 'fix' : k === 'certified' ? 'done' : 'certify') === filter;
@@ -143,7 +163,7 @@ export function MenuReview() {
   // A tab shows its own dishes: switching opens the first one, so Ready never shows a recipe still to certify
   const showGroup = (g: Group) => {
     setFilter(g);
-    const first = rows.find((r) => r.group === g);
+    const first = STATIONS.flatMap((st) => found.filter((r) => r.group === g && stationOf(r.item) === st))[0];
     if (first && current.group !== g) openMenu(first.item.id);
   };
 
@@ -233,6 +253,29 @@ export function MenuReview() {
                 ))}
               </md-menu>
             </div>
+            <label className="list-search small queue-search">
+              <md-icon aria-hidden="true">search</md-icon>
+              <input
+                type="search"
+                className="md-typescale-body-small"
+                placeholder="Search recipes"
+                aria-label={`Search ${meal.toLowerCase()} dishes and recipes`}
+                aria-controls="queue-list"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && query) {
+                    e.stopPropagation();
+                    setQuery('');
+                  }
+                }}
+              />
+              {query ? (
+                <button type="button" className="search-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+                  <md-icon aria-hidden="true">close</md-icon>
+                </button>
+              ) : null}
+            </label>
             <div className="queue-chips" role="radiogroup" aria-label="Show">
               {GROUPS.map((g) => (
                 <button
@@ -250,7 +293,7 @@ export function MenuReview() {
             </div>
           </div>
 
-          <div className="queue-card">
+          <div className="queue-card" id="queue-list">
             {shownRows.length ? (
               <ul className="queue-list" aria-label={GROUPS.find((g) => g.key === filter)!.title}>
                 {shownRows.map((r, i) => [
@@ -287,8 +330,20 @@ export function MenuReview() {
                 ])}
               </ul>
             ) : (
-              <p className="queue-empty md-typescale-body-medium muted">{EMPTY[filter]}</p>
+              <p className="queue-empty md-typescale-body-medium muted">
+                {q ? `No ${meal.toLowerCase()} dish or recipe matches “${query.trim()}”.` : EMPTY[filter]}
+              </p>
             )}
+            {elsewhere.length ? (
+              <div className="queue-elsewhere">
+                {elsewhere.map((x) => (
+                  <button key={x.meal} type="button" className="queue-elsewhere-link md-typescale-label-large" onClick={() => showMeal(x.meal)}>
+                    {x.n} more at {x.meal.toLowerCase()}
+                    <md-icon aria-hidden="true">arrow_forward</md-icon>
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
         </aside>
 

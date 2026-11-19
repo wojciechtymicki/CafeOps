@@ -98,7 +98,8 @@ export function RecipeHeader() {
               className="title-field"
               invalid={!recipe.title.value.trim()}
             />
-            <StatusTags status={{ issues: issues.length, certified: !pendingCafeOps }} required={inMenu} />
+            {/* In the menu review the list and the error bar already say it (Figma 602:54492) */}
+            {inMenu ? null : <StatusTags status={{ issues: issues.length, certified: !pendingCafeOps }} />}
           </div>
         </div>
         <div className="header-icons">
@@ -144,15 +145,18 @@ export function RecipeHeader() {
               placeholder={missing('concept') ? 'Add concept' : 'Concept'}
               tone={missing('concept') ? 'missing' : 'neutral'}
             />
-            <MenuSelect
-              variant="chip"
-              tone={missing('mealPeriod') ? 'missing' : highlighted(recipe.mealPeriod) ? 'cafeops' : 'neutral'}
-              value={recipe.mealPeriod.value}
-              options={MEAL_PERIODS}
-              onChange={(v) => set('mealPeriod', v)}
-              label="Meal period"
-              placeholder={missing('mealPeriod') ? 'Add meal period' : 'Meal period'}
-            />
+            {/* The menu review sets the meal in the left column; the recipe's own is in Recipe info */}
+            {inMenu ? null : (
+              <MenuSelect
+                variant="chip"
+                tone={missing('mealPeriod') ? 'missing' : highlighted(recipe.mealPeriod) ? 'cafeops' : 'neutral'}
+                value={recipe.mealPeriod.value}
+                options={MEAL_PERIODS}
+                onChange={(v) => set('mealPeriod', v)}
+                label="Meal period"
+                placeholder={missing('mealPeriod') ? 'Add meal period' : 'Meal period'}
+              />
+            )}
           </div>
           <p className="source md-typescale-label-small">
             Source: <span className="source-link">{BOOK.source.replace(/\.xlsx$/i, '')}</span> · tab “{imported.tab.trim()}” · Imported{' '}
@@ -207,7 +211,7 @@ export function RecipeHeader() {
                 <md-icon slot="icon" aria-hidden="true">
                   check_small
                 </md-icon>
-                {inMenu ? 'Certify recipe' : 'Accept all'}
+                {inMenu ? 'Certify Recipe' : 'Accept all'}
               </md-filled-button>
             </DisabledTip>
           </div>
