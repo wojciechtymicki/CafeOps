@@ -80,8 +80,9 @@ export function MenuReview() {
     window.scrollTo(0, 0);
     dialog.current?.focus();
   }, []);
+  // Products (plain yoghurt…) aren't recipes: nothing to fix or certify, so they're not in the review
   const rows: Row[] = menuItems
-    .filter((item) => inMeal.has(item.id))
+    .filter((item) => inMeal.has(item.id) && !item.productId)
     .map((item) => {
       if (!item.recipeId) return { item, group: 'fix', label: 'No recipe' };
       const s = statusOf(item.recipeId);
@@ -100,7 +101,7 @@ export function MenuReview() {
   // Matches served at the other meals, to switch to
   const elsewhere = q
     ? MEALS.filter((m) => m !== meal)
-        .map((m) => ({ meal: m, n: menuItems.filter((it) => itemsInMeal(m).includes(it.id) && matches(it)).length }))
+        .map((m) => ({ meal: m, n: menuItems.filter((it) => itemsInMeal(m).includes(it.id) && !it.productId && matches(it)).length }))
         .filter((x) => x.n)
     : [];
 
@@ -152,7 +153,7 @@ export function MenuReview() {
     setKeptMeal(m);
     if (itemsInMeal(m).includes(current.item.id)) return;
     const ids = new Set(itemsInMeal(m));
-    const first = STATIONS.flatMap((st) => menuItems.filter((it) => ids.has(it.id) && stationOf(it) === st && matches(it))).find((it) => {
+    const first = STATIONS.flatMap((st) => menuItems.filter((it) => ids.has(it.id) && !it.productId && stationOf(it) === st && matches(it))).find((it) => {
       if (!it.recipeId) return filter === 'fix';
       const k = statusKey(statusOf(it.recipeId));
       return (k === 'review' ? 'fix' : k === 'certified' ? 'done' : 'certify') === filter;

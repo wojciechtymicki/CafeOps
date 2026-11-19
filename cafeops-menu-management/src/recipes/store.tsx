@@ -122,7 +122,8 @@ const Ctx = createContext<Store | null>(null);
 const fromHash = (): { view: View; id: string | null; menuItem?: string; review?: boolean } => {
   const menu = location.hash.match(/^#\/?menu(?:\/(.+))?$/);
   if (menu) {
-    const item = MENU_ITEMS.find((i) => i.id === menu[1]);
+    // Products have no review page: a link to one opens the menu
+    const item = MENU_ITEMS.find((i) => i.id === menu[1] && !i.productId);
     return item ? { view: 'menu', id: item.recipeId, menuItem: item.id, review: true } : { view: 'menu', id: null, review: false };
   }
   const m = location.hash.match(/^#\/?recipe\/(.+)$/);
@@ -318,7 +319,7 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       setView('menu');
       setMenuReviewOpen(true);
       // With no dish named, start on the first one that needs fixing
-      openMenuItem(itemId ?? menuItems.find((i) => !i.recipeId || statusOf(i.recipeId).issues)?.id ?? menuItemId);
+      openMenuItem(itemId ?? menuItems.find((i) => !i.productId && (!i.recipeId || statusOf(i.recipeId).issues))?.id ?? menuItemId);
     },
     menuReviewOpen,
     closeMenuReview: () => {

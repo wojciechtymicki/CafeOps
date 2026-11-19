@@ -452,3 +452,33 @@
   border-radius: 50%;
   background: var(--md-sys-color-error);
 }
+
+/* ---------- a product (ProductPanel) ---------- */
+
+.rp-pill md-icon {
+  --md-icon-size: 14px;
+  margin-right: 4px;
+}
+
+/* A packshot on its own ground: show all of it */
+.product-photo {
+  object-fit: contain;
+  background: var(--md-sys-color-surface-container);
+}
+
+.product-photo.no-photo {
+  display: grid;
+  place-items: center;
+}
+
+.rp-label-text {
+  padding: 10px var(--md-sys-measurement-space100);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
+
+/* The product's note is longer than a status: it wraps */
+.product-panel .rp-actions-text {
+  white-space: normal;
+}

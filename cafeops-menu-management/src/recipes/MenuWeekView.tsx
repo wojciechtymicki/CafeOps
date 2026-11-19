@@ -15,7 +15,7 @@ import { RECIPE_LIST, useRecipeStore } from './store';
 import './list.css';
 import './menu-week.css';
 
-type DishState = { kind: 'issues'; n: number } | { kind: 'no-recipe' } | { kind: 'not-certified' } | { kind: 'certified' };
+type DishState = { kind: 'issues'; n: number } | { kind: 'no-recipe' } | { kind: 'not-certified' } | { kind: 'certified' } | { kind: 'product' };
 
 interface Cafe {
   name: string;
@@ -91,6 +91,7 @@ export function MenuWeek() {
 
   const stateOf = (itemId: string): DishState => {
     const item = menuItems.find((i) => i.id === itemId)!;
+    if (item.productId) return { kind: 'product' };
     if (!item.recipeId) return { kind: 'no-recipe' };
     const s = statusOf(item.recipeId);
     const k = statusKey(s);
@@ -436,12 +437,18 @@ function DishCard({
       className={`dish-card ${selected ? 'selected' : ''}`}
       aria-pressed={selected}
       onClick={() => onOpen(id)}
-      title={`Show the recipe for ${dishName(id)}`}
+      title={st.kind === 'product' ? `Show the product ${dishName(id)}` : `Show the recipe for ${dishName(id)}`}
     >
       <span className="dish-name md-typescale-title-small">{dishName(id)}</span>
       <span className="dish-status">
         {st.kind === 'certified' ? (
           <span />
+        ) : st.kind === 'product' ? (
+          // Bought, not cooked: no recipe to fix or certify
+          <span className="dish-state product md-typescale-label-medium">
+            <md-icon aria-hidden="true">inventory_2</md-icon>
+            Product
+          </span>
         ) : (
           <span className={`dish-state md-typescale-label-medium ${st.kind === 'not-certified' ? 'warn' : 'error'}`}>
             <span className="dish-dot" aria-hidden="true" />

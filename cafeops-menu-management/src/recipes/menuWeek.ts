@@ -9,6 +9,7 @@
  * view draws the grid (MENU_GRID). Both read the same dish ids.
  */
 import bookJson from '../data/recipes.json';
+import { PRODUCT_BY_NAME } from './products';
 import type { RecipeBook } from './types';
 
 // Read the book directly (not from store.tsx, which imports this file)
@@ -23,6 +24,8 @@ export interface MenuItem {
   dish: string;
   /** The matched recipe; null when the menu names a dish with no recipe. */
   recipeId: string | null;
+  /** A product (bought, not cooked: plain yoghurt, tortillas…) instead of a recipe. Products aren't enriched or certified. */
+  productId: string | null;
   /** How the recipe was matched. */
   match: 'name' | 'link' | 'manual' | null;
   /** Service days, Mon = 0. */
@@ -147,7 +150,7 @@ const PLAN: { meal: Meal; hours: string; stations: { name: string; rows: Row[]; 
       station('Fruit and yogurt', [
         ['Pastry', 'Dim Sum Egg Tart', 'Dim Sum Egg Tart', 'Dim Sum Egg Tart', 'Dim Sum Egg Tart', 'Dim Sum Egg Tart'],
         ['Fruit', '', '', '', '', ''],
-        ['Yogurt', '', '', '', '', ''],
+        ['Yogurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt'],
       ]),
       station(
         'Order ahead',
@@ -224,7 +227,7 @@ const PLAN: { meal: Meal; hours: string; stations: { name: string; rows: Row[]; 
       station('Fruit and yogurt', [
         ['Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad'],
         ['Fruit', '', '', '', '', ''],
-        ['Yogurt', '', '', '', '', ''],
+        ['Yogurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt'],
       ]),
       station(
         'Order ahead',
@@ -286,7 +289,7 @@ const PLAN: { meal: Meal; hours: string; stations: { name: string; rows: Row[]; 
       station('Fruit and yogurt', [
         ['Salad', 'Asian Pear Salad', 'Asian Pear Salad', 'Asian Pear Salad', 'Asian Pear Salad', 'Asian Pear Salad'],
         ['Fruit', '', '', '', '', ''],
-        ['Yogurt', '', '', '', '', ''],
+        ['Yogurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt'],
       ]),
       station(
         'Order ahead',
@@ -342,8 +345,10 @@ function build() {
           if (item) {
             if (!item.days.includes(day)) item.days = [...item.days, day].sort();
           } else {
-            const recipeId = byTitle.get(dish.toLowerCase()) ?? null;
-            items.set(id, { id, dish, recipeId, match: recipeId ? 'name' : null, days: [day], meal: p.meal, station: `${s.name} · ${slot}` });
+            // A product by its catalogue name first; otherwise a recipe by its title
+            const productId = PRODUCT_BY_NAME.get(dish.toLowerCase()) ?? null;
+            const recipeId = productId ? null : (byTitle.get(dish.toLowerCase()) ?? null);
+            items.set(id, { id, dish, recipeId, productId, match: recipeId ? 'name' : null, days: [day], meal: p.meal, station: `${s.name} · ${slot}` });
           }
           return { item: id, star };
         }),

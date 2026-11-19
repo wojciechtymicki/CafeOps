@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CafeOpsMarker } from '../components/Chips';
 import type { MenuItem } from './menuWeek';
 import type { Recipe } from './model';
+import { PRODUCT_BY_ID, type Product } from './products';
 import { validate, type IssueKey } from './validation';
 import { IMPORTED, useRecipeStore } from './store';
 import './recipe-panel.css';
@@ -60,6 +61,9 @@ export function RecipePanel({ slot, onClose, onOpenFull }: { slot: PanelSlot; on
     setTab('kitchen');
     panel.current?.querySelector('.rp-scroll')?.scrollTo({ top: 0 });
   }, [item.id]);
+
+  const product = item.productId ? PRODUCT_BY_ID.get(item.productId) : undefined;
+  if (product) return <ProductPanel ref={panel} product={product} when={slot.when} onClose={onClose} />;
 
   const r = item.recipeId ? recipeOf(item.recipeId) : null;
   const status = item.recipeId ? statusOf(item.recipeId) : null;
@@ -160,6 +164,124 @@ export function RecipePanel({ slot, onClose, onOpenFull }: { slot: PanelSlot; on
           ) : null}
         </div>
         <md-filled-button onClick={() => onOpenFull(item.id)}>Open full recipe</md-filled-button>
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * A product in a slot (plain yoghurt, tortillas…): bought, not cooked, so it shows
+ * its label and catalogue data instead of a recipe. CafeOps doesn't enrich it and
+ * there's nothing to certify. Name, GTIN, photo and allergens are required.
+ */
+function ProductPanel({ ref, product: p, when, onClose }: { ref: React.Ref<HTMLElement>; product: Product; when: string; onClose: () => void }) {
+  const missing = [!p.gtin && 'GTIN', !p.image && 'Photo', !p.allergens.length && 'Allergens'].filter(Boolean) as string[];
+  return (
+    <aside ref={ref} className="recipe-panel product-panel" aria-label={`Product: ${p.name}`} tabIndex={-1}>
+      <div className="rp-scroll">
+        <header className="rp-head">
+          <div className="rp-title-row">
+            <div className="rp-title">
+              <h2 className="md-typescale-title-large">{p.name}</h2>
+              <p className="md-typescale-body-medium">{when}</p>
+            </div>
+            <md-icon-button class="rp-close" aria-label="Close product" title="Close (Esc)" onClick={onClose}>
+              <md-icon>close</md-icon>
+            </md-icon-button>
+          </div>
+          <div className="rp-pills">
+            <span className="rp-pill neutral md-typescale-label-medium">
+              <md-icon aria-hidden="true">inventory_2</md-icon>
+              Product
+            </span>
+            {p.brand ? <span className="rp-pill neutral md-typescale-label-medium">{p.brand}</span> : null}
+            {missing.length ? (
+              <span className="rp-pill red md-typescale-label-medium">
+                {missing.length} {missing.length === 1 ? 'issue' : 'issues'}
+              </span>
+            ) : null}
+          </div>
+          {p.image ? (
+            <img className="rp-photo product-photo" src={p.image} alt={`Product photo: ${p.name}`} />
+          ) : (
+            <div className="rp-photo product-photo no-photo md-typescale-body-medium error">No product photo</div>
+          )}
+        </header>
+
+        <div className="rp-body">
+          <section className="rp-glance">
+            <h3 className="md-typescale-title-small">At a glance</h3>
+            <Rows
+              rows={[
+                ['GTIN', p.gtin, false, !p.gtin],
+                ['Pack size', p.pack],
+                ['Portion', p.portion],
+                ['Serving utensil', p.utensil],
+                ['Storage', p.storage],
+              ]}
+            />
+          </section>
+          <hr />
+          <section className="rp-tags">
+            <h3 className="md-typescale-title-small rp-muted">Allergens / sensitivities</h3>
+            {p.allergens.length ? (
+              <div className="rp-chips">
+                {p.allergens.map((a) => (
+                  <span key={a} className="rp-tag allergen md-typescale-body-medium">
+                    {a}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="md-typescale-body-medium error">Not provided</p>
+            )}
+            <p className="md-typescale-body-small rp-muted">May contain: {p.mayContain.length ? p.mayContain.join(', ') : 'none listed on the label'}</p>
+          </section>
+          {p.dietLabels.length ? (
+            <>
+              <hr />
+              <section className="rp-tags">
+                <h3 className="md-typescale-title-small rp-muted">Diet labels</h3>
+                <div className="rp-chips">
+                  {p.dietLabels.map((d) => (
+                    <span key={d} className="rp-tag diet md-typescale-body-medium">
+                      {d}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            </>
+          ) : null}
+          <hr />
+          <Fold title="Label ingredients" meta={p.ingredients ? undefined : 'Missing'} error={!p.ingredients} open>
+            <p className="md-typescale-body-medium rp-label-text">{p.ingredients || 'No ingredient statement in the catalogue.'}</p>
+          </Fold>
+          <hr />
+          <Fold title="Source" meta="Product catalogue">
+            <Rows
+              rows={[
+                ['Supplier', p.supplier],
+                ['Item number', p.itemNumber],
+                ['Brand', p.brand],
+              ]}
+            />
+          </Fold>
+        </div>
+      </div>
+
+      {/* Always visible: what it is, and why there's no recipe to open */}
+      <div className="rp-actions">
+        <md-icon class={`rp-actions-icon ${missing.length ? 'error' : ''}`} aria-hidden="true">
+          {missing.length ? 'error' : 'inventory_2'}
+        </md-icon>
+        <div className="rp-actions-text">
+          {missing.length ? (
+            <span className="md-typescale-title-small error">{missing.join(', ')} missing</span>
+          ) : (
+            <span className="md-typescale-title-small">Product, not a recipe</span>
+          )}
+          <span className="md-typescale-body-small rp-muted">From the product catalogue. CafeOps doesn’t enrich or certify it.</span>
+        </div>
       </div>
     </aside>
   );
