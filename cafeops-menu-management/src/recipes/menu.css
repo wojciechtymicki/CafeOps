@@ -160,8 +160,13 @@
 }
 
 .queue-empty {
-  margin: 0;
+  display: grid;
+  gap: var(--md-sys-measurement-space50);
   padding: var(--md-sys-measurement-space100) var(--md-sys-measurement-space150);
+}
+
+.queue-empty p {
+  margin: 0;
 }
 
 .queue-item {
@@ -511,34 +516,16 @@
   margin-top: calc(6px - var(--md-sys-measurement-space250, 20px));
 }
 
-/* Matches at the other meals, under the list */
-.queue-elsewhere {
-  display: grid;
-  justify-items: start;
-  margin-top: var(--md-sys-measurement-space100);
-  padding: 0 var(--md-sys-measurement-space50);
+/* Dishes at the meal this week; matches while searching (Figma 752:48685 + search) */
+.meal-count {
+  min-width: 16px;
+  margin-left: var(--md-sys-measurement-space50);
+  color: var(--md-sys-color-outline);
+  text-align: right;
 }
 
-.queue-elsewhere-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--md-sys-measurement-space50);
-  height: 40px;
-  padding: 0 var(--md-sys-measurement-space150);
-  border: 0;
-  border-radius: var(--md-sys-shape-corner-full);
-  background: none;
+.meal-count.searching {
   color: var(--md-sys-color-primary);
-  cursor: pointer;
-  --md-icon-size: 18px;
-}
-
-.queue-elsewhere-link:hover {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
-}
-
-.queue-elsewhere-link:focus-visible {
-  outline: 2px solid var(--md-sys-color-secondary);
 }
 
 /* Week and meal: two outlined 32px pills in 48px rows, 6px under the breadcrumb (Figma 752:48685) */
@@ -601,4 +588,53 @@
 
 .meal-menu {
   min-width: 180px;
+}
+
+/* ---------- the right side when the open tab is empty ---------- */
+
+.empty-pane-page {
+  display: grid;
+  place-items: center;
+}
+
+.empty-pane {
+  display: grid;
+  justify-items: center;
+  gap: var(--md-sys-measurement-space150);
+  max-width: 420px;
+  padding: var(--md-sys-measurement-space400) var(--md-sys-measurement-space300);
+  text-align: center;
+}
+
+.empty-pane h2,
+.empty-pane p {
+  margin: 0;
+}
+
+.empty-pane h2 {
+  color: var(--md-sys-color-on-surface);
+}
+
+.empty-pane p {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.empty-pane-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--md-sys-measurement-space50);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  --md-icon-size: 32px;
+}
+
+.empty-pane-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--md-sys-measurement-space100);
+  margin-top: var(--md-sys-measurement-space100);
 }

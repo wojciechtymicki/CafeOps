@@ -228,6 +228,11 @@
   color: var(--md-sys-color-on-surface);
 }
 
+/* A required value that's missing stays red (the rule above would make it on-surface) */
+.rp-row > .error:last-child {
+  color: var(--md-sys-color-error);
+}
+
 .recipe-panel .cafeops-marker {
   display: inline-flex;
 }
@@ -481,4 +486,106 @@
 /* The product's note is longer than a status: it wraps */
 .product-panel .rp-actions-text {
   white-space: normal;
+}
+
+/* ---------- a sub-recipe opened from the ingredients ---------- */
+
+/* The whole ingredient row opens it */
+.rp-list li.rp-sub {
+  padding: 0;
+}
+
+.rp-sub-open {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-measurement-space150);
+  width: 100%;
+  padding: 10px var(--md-sys-measurement-space50) 10px var(--md-sys-measurement-space100);
+  border: 0;
+  background: none;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  --md-icon-size: 20px;
+}
+
+.rp-sub-open md-icon {
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.rp-sub-open:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.rp-sub-open:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: -2px;
+}
+
+/* Breadcrumb back to the dish's recipe: always one line. The dish's recipe keeps its
+   name (up to 60% of the line); the sub-recipes shorten with an ellipsis to fit */
+.rp-crumbs {
+  min-width: 0;
+}
+
+.rp-crumbs ol {
+  display: flex;
+  min-width: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--md-sys-color-on-surface-variant);
+  --md-icon-size: 18px;
+}
+
+.rp-crumbs li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rp-crumbs li md-icon {
+  flex: none;
+}
+
+.rp-crumb-root {
+  flex: 0 0 auto;
+  max-width: 60%;
+}
+
+.rp-crumb-sub {
+  flex: 0 1 auto;
+  min-width: 3.5em;
+}
+
+.rp-crumb,
+.rp-crumb-current > span {
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 4px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rp-crumb {
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: none;
+  color: var(--md-sys-color-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rp-crumb:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+
+.rp-crumb:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
 }

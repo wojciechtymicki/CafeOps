@@ -83,9 +83,9 @@ export function MenuWeek() {
     window.scrollTo(0, 0);
     if (scroller.current) scroller.current.scrollTop = keptScroll;
   }, []);
-  const openReview = (itemId?: string) => {
+  const openReview = (itemId?: string, sub?: string[]) => {
     keptScroll = scroller.current?.scrollTop ?? 0;
-    openMenu(itemId);
+    openMenu(itemId, sub);
   };
   const visible = panel ? VISIBLE_CAFES_WITH_PANEL : VISIBLE_CAFES;
 
@@ -447,12 +447,15 @@ function DishCard({
           // Bought, not cooked: no recipe to fix or certify
           <span className="dish-state product md-typescale-label-medium">
             <md-icon aria-hidden="true">inventory_2</md-icon>
-            Product
+            <span className="dish-state-label">Product</span>
           </span>
         ) : (
           <span className={`dish-state md-typescale-label-medium ${st.kind === 'not-certified' ? 'warn' : 'error'}`}>
             <span className="dish-dot" aria-hidden="true" />
-            {st.kind === 'issues' ? `${st.n} ${st.n === 1 ? 'issue' : 'issues'}` : st.kind === 'no-recipe' ? 'No recipe' : 'Not certified'}
+            {/* Narrow cards (the recipe panel open) shorten the label, never the star */}
+            <span className="dish-state-label">
+              {st.kind === 'issues' ? `${st.n} ${st.n === 1 ? 'issue' : 'issues'}` : st.kind === 'no-recipe' ? 'No recipe' : 'Not certified'}
+            </span>
           </span>
         )}
         {cell.star ? (

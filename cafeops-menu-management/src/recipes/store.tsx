@@ -49,7 +49,8 @@ interface Store {
   menuItems: MenuItem[];
   menuItemId: string;
   /** Open the menu review dialog on this dish (or the current one). */
-  openMenu: (itemId?: string) => void;
+  /** Open the review on a dish; `sub` opens a sub-recipe of it (outermost first), with breadcrumbs back to the dish */
+  openMenu: (itemId?: string, sub?: string[]) => void;
   /** The review dialog is open over the week's menu. */
   menuReviewOpen: boolean;
   /** Close the review dialog, back to the week's menu. */
@@ -260,12 +261,13 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Show a dish of the week's menu; its recipe (if any) becomes the selected recipe.
-  const openMenuItem = (itemId: string) => {
+  const openMenuItem = (itemId: string, sub: string[] = []) => {
     const item = menuItems.find((i) => i.id === itemId);
     if (!item) return;
     setMenuItemId(itemId);
-    if (item.recipeId) setSelectedId(item.recipeId);
-    setHistory([]);
+    const trail = item.recipeId ? sub.filter((id) => IMPORTED.has(id)) : [];
+    if (item.recipeId) setSelectedId(trail.at(-1) ?? item.recipeId);
+    setHistory(trail.length ? [item.recipeId!, ...trail.slice(0, -1)] : []);
     setSnack(null);
     window.scrollTo({ top: 0 });
   };
@@ -315,11 +317,11 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     },
     menuItems,
     menuItemId,
-    openMenu: (itemId) => {
+    openMenu: (itemId, sub) => {
       setView('menu');
       setMenuReviewOpen(true);
       // With no dish named, start on the first one that needs fixing
-      openMenuItem(itemId ?? menuItems.find((i) => !i.productId && (!i.recipeId || statusOf(i.recipeId).issues))?.id ?? menuItemId);
+      openMenuItem(itemId ?? menuItems.find((i) => !i.productId && (!i.recipeId || statusOf(i.recipeId).issues))?.id ?? menuItemId, sub);
     },
     menuReviewOpen,
     closeMenuReview: () => {

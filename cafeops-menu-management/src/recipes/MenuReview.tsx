@@ -45,10 +45,11 @@ const GROUPS: { key: Group; title: string }[] = [
   { key: 'done', title: 'Ready' },
 ];
 
+// Short: the right side (EmptyPane) explains and offers the next step
 const EMPTY: Record<Group, string> = {
-  fix: 'Nothing to fix. Every dish has a recipe with no issues.',
-  certify: 'Nothing waiting to be certified.',
-  done: 'No dishes are ready yet. A dish is ready once its recipe is certified.',
+  fix: 'Nothing to fix.',
+  certify: 'Nothing to certify.',
+  done: 'No ready dishes yet.',
 };
 
 export function MenuReview() {
@@ -98,16 +99,20 @@ export function MenuReview() {
   const matches = (item: MenuItem) => !q || `${item.dish} ${item.recipeId ? titleOf(item.recipeId) : ''}`.toLowerCase().includes(q);
   const found = rows.filter((r) => matches(r.item));
   const count = (g: Group) => found.filter((r) => r.group === g).length;
-  // Matches served at the other meals, to switch to
-  const elsewhere = q
-    ? MEALS.filter((m) => m !== meal)
-        .map((m) => ({ meal: m, n: menuItems.filter((it) => itemsInMeal(m).includes(it.id) && !it.productId && matches(it)).length }))
-        .filter((x) => x.n)
-    : [];
-
   // One group at a time; open on the dish's group (from a dish card), else the first that has work in it
   const [filter, setFilter] = useState<Group>(() => rows.find((r) => r.item.id === menuItemId)?.group ?? GROUPS.find((g) => count(g.key))?.key ?? 'fix');
   const inGroup = found.filter((r) => r.group === filter);
+  // Matches at the other meals in the open tab only, so the link says what you'll see there
+  const groupOf = (it: MenuItem): Group => {
+    if (!it.recipeId) return 'fix';
+    const k = statusKey(statusOf(it.recipeId));
+    return k === 'review' ? 'fix' : k === 'certified' ? 'done' : 'certify';
+  };
+  const TAB_WORD: Record<Group, string> = { fix: 'to fix', certify: 'to certify', done: 'ready' };
+  // Dishes per meal this week (matches while searching), shown in the meal dropdown: the search works one
+  // meal at a time, and the dropdown says where else it found something
+  const mealCount = (m: Meal) => menuItems.filter((it) => itemsInMeal(m).includes(it.id) && !it.productId && matches(it)).length;
+  const weekMatches = MEALS.reduce((n, m) => n + mealCount(m), 0);
   // Every tab reads like the menu: grouped by station, in menu order (← → follow it too)
   const shownRows = STATIONS.flatMap((st) => inGroup.filter((r) => stationOf(r.item) === st));
   const shown = shownRows.map((r) => r.item.id);
@@ -147,25 +152,34 @@ export function MenuReview() {
     dialog.current?.querySelector('.queue-item.current')?.scrollIntoView({ block: 'nearest' });
   }, [current.item.id, filter]);
 
-  // Another meal: the list follows, and so does the week view when you go back
-  const showMeal = (m: Meal) => {
+  // Another meal (and tab): the list follows, and so does the week view when you go back
+  const showMeal = (m: Meal, g: Group = filter) => {
     setMealState(m);
     setKeptMeal(m);
-    if (itemsInMeal(m).includes(current.item.id)) return;
+    setFilter(g);
+    if (itemsInMeal(m).includes(current.item.id) && groupOf(current.item) === g && matches(current.item)) return;
     const ids = new Set(itemsInMeal(m));
-    const first = STATIONS.flatMap((st) => menuItems.filter((it) => ids.has(it.id) && !it.productId && stationOf(it) === st && matches(it))).find((it) => {
-      if (!it.recipeId) return filter === 'fix';
-      const k = statusKey(statusOf(it.recipeId));
-      return (k === 'review' ? 'fix' : k === 'certified' ? 'done' : 'certify') === filter;
-    });
+    const first = STATIONS.flatMap((st) => menuItems.filter((it) => ids.has(it.id) && !it.productId && stationOf(it) === st && matches(it))).find(
+      (it) => groupOf(it) === g,
+    );
     if (first) openMenu(first.id);
   };
 
   // A tab shows its own dishes: switching opens the first one, so Ready never shows a recipe still to certify
+  // Each tab remembers the dish you had open, so coming back to it reopens that one
+  const lastByTab = useRef<Partial<Record<Group, string>>>({});
+  useEffect(() => {
+    if (shown.includes(current.item.id)) lastByTab.current[filter] = current.item.id;
+  }, [current.item.id, filter, shown.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A tab shows its own dishes: switching opens the one you had open there, else its first.
+  // An empty tab shows nothing on the right (EmptyPane), never another tab's dish
   const showGroup = (g: Group) => {
     setFilter(g);
-    const first = STATIONS.flatMap((st) => found.filter((r) => r.group === g && stationOf(r.item) === st))[0];
-    if (first && current.group !== g) openMenu(first.item.id);
+    const inTab = STATIONS.flatMap((st) => found.filter((r) => r.group === g && stationOf(r.item) === st));
+    const back = inTab.find((r) => r.item.id === lastByTab.current[g]);
+    const next = back ?? inTab[0];
+    if (next && next.item.id !== current.item.id) openMenu(next.item.id);
   };
 
   return (
@@ -232,10 +246,11 @@ export function MenuReview() {
                 className="review-meal md-typescale-label-large"
                 aria-haspopup="menu"
                 aria-expanded={mealMenu}
-                aria-label={`Meal: ${meal}. Change meal`}
+                aria-label={`Meal: ${meal}, ${mealCount(meal)} ${q ? 'matching dishes' : 'dishes'}. Change meal`}
                 onClick={() => setMealMenu((o) => !o)}
               >
                 {meal}
+                <span className={`meal-count ${q ? 'searching' : ''}`}>{mealCount(meal)}</span>
                 <md-icon aria-hidden="true">arrow_drop_down</md-icon>
               </button>
               <md-menu ref={mealMenuRef} anchor="review-meal" open={mealMenu} positioning="popover" class="meal-menu">
@@ -250,6 +265,13 @@ export function MenuReview() {
                   >
                     {m === meal ? <md-icon slot="start">check</md-icon> : <span slot="start" className="cafe-menu-gap" />}
                     <div slot="headline">{m}</div>
+                    <span
+                      slot="end"
+                      className={`meal-count ${q ? 'searching' : ''} md-typescale-label-large`}
+                      aria-label={q ? `${mealCount(m)} matching` : `${mealCount(m)} dishes`}
+                    >
+                      {mealCount(m)}
+                    </span>
                   </md-menu-item>
                 ))}
               </md-menu>
@@ -331,26 +353,41 @@ export function MenuReview() {
                 ])}
               </ul>
             ) : (
-              <p className="queue-empty md-typescale-body-medium muted">
-                {q ? `No ${meal.toLowerCase()} dish or recipe matches “${query.trim()}”.` : EMPTY[filter]}
-              </p>
-            )}
-            {elsewhere.length ? (
-              <div className="queue-elsewhere">
-                {elsewhere.map((x) => (
-                  <button key={x.meal} type="button" className="queue-elsewhere-link md-typescale-label-large" onClick={() => showMeal(x.meal)}>
-                    {x.n} more at {x.meal.toLowerCase()}
-                    <md-icon aria-hidden="true">arrow_forward</md-icon>
-                  </button>
-                ))}
+              <div className="queue-empty">
+                {!q ? (
+                  <p className="md-typescale-body-medium muted">{EMPTY[filter]}</p>
+                ) : weekMatches ? (
+                  // The other meals' matches are counted in the meal dropdown; the other tabs' on the chips
+                  <p className="md-typescale-body-medium muted">
+                    {filter === 'done' ? `No ready ${meal.toLowerCase()} dishes` : `No ${meal.toLowerCase()} dishes ${TAB_WORD[filter]}`} match “{query.trim()}
+                    ”.
+                  </p>
+                ) : (
+                  <>
+                    <p className="md-typescale-body-medium muted">Nothing on this week’s menu matches “{query.trim()}”.</p>
+                    <p className="md-typescale-body-small muted">Search looks at dish names and recipe titles.</p>
+                  </>
+                )}
               </div>
-            ) : null}
+            )}
           </div>
         </aside>
 
         {/* The recipe scrolls inside the dialog; a new dish or sub-recipe starts at the top */}
         <ScrollRoot.Provider value={pane}>
-          {current.item.recipeId ? (
+          {!shownRows.length ? (
+            <main ref={pane} className="recipe-page in-menu empty-pane-page" key={`empty:${filter}`}>
+              <EmptyPane
+                filter={filter}
+                meal={meal}
+                query={query.trim()}
+                count={count}
+                weekMatches={weekMatches}
+                onTab={showGroup}
+                onClear={() => setQuery('')}
+              />
+            </main>
+          ) : current.item.recipeId ? (
             <main ref={pane} className={`recipe-page in-menu ${settings.highlight ? 'highlight-on' : ''}`} key={`${current.item.id}:${selectedId}`}>
               <RecipeHeader />
               <div className="recipe-body">{tab === 'kitchen' ? <KitchenTab /> : <GooglerTab />}</div>
@@ -363,6 +400,86 @@ export function MenuReview() {
         </ScrollRoot.Provider>
       </div>
     </div>
+  );
+}
+
+/**
+ * The right side when the open tab has no dishes: why it's empty and where to go next,
+ * instead of leaving another tab's recipe on screen.
+ */
+function EmptyPane({
+  filter,
+  meal,
+  query,
+  count,
+  weekMatches,
+  onTab,
+  onClear,
+}: {
+  filter: Group;
+  meal: Meal;
+  query: string;
+  count: (g: Group) => number;
+  /** Matches at every meal this week */
+  weekMatches: number;
+  onTab: (g: Group) => void;
+  onClear: () => void;
+}) {
+  const m = meal.toLowerCase();
+  const go = (g: Group, label: string) => ({ label: `${label} (${count(g)})`, run: () => onTab(g) });
+  let icon: string, title: string, text: string;
+  let actions: { label: string; run: () => void }[] = [];
+  if (query && !weekMatches) {
+    // Nothing anywhere this week (Figma "Empty state · 6")
+    icon = 'search_off';
+    title = `Nothing on this week’s menu matches “${query}”`;
+    text = 'Search looks at dish names and recipe titles. Try another word, or clear the search to see every dish.';
+    actions = [{ label: 'Clear search', run: onClear }];
+  } else if (query) {
+    icon = 'search_off';
+    title = filter === 'done' ? `No ready ${m} dishes match “${query}”` : `No ${m} dishes ${filter === 'fix' ? 'to fix' : 'to certify'} match “${query}”`;
+    text = 'Search looks at dish names and recipe titles, at this meal. The meal menu shows how many match at the other meals.';
+    const other = GROUPS.find((g) => g.key !== filter && count(g.key));
+    actions = [{ label: 'Clear search', run: onClear }, ...(other ? [go(other.key, `Show ${other.title}`)] : [])];
+  } else if (filter === 'fix') {
+    icon = 'task_alt';
+    title = 'Nothing to fix';
+    text = `Every ${m} dish has a recipe with no issues.`;
+    actions = count('certify') ? [go('certify', 'Go to Certify')] : count('done') ? [go('done', 'See ready dishes')] : [];
+  } else if (filter === 'certify') {
+    icon = count('fix') ? 'pending_actions' : 'verified';
+    title = count('fix') ? 'Nothing to certify yet' : 'Everything is certified';
+    text = count('fix') ? `The ${m} dishes left still have issues. Fix them, then certify them here.` : `Every ${m} dish is certified and ready to serve.`;
+    actions = count('fix') ? [go('fix', 'Go to Fix')] : count('done') ? [go('done', 'See ready dishes')] : [];
+  } else {
+    icon = 'hourglass_empty';
+    title = 'No dishes are ready yet';
+    text = 'A dish is ready once its recipe has no issues and is certified.';
+    actions = count('certify') ? [go('certify', 'Go to Certify')] : count('fix') ? [go('fix', 'Go to Fix')] : [];
+  }
+  return (
+    <section className="empty-pane" aria-live="polite">
+      <span className="empty-pane-icon" aria-hidden="true">
+        <md-icon>{icon}</md-icon>
+      </span>
+      <h2 className="md-typescale-headline-small">{title}</h2>
+      <p className="md-typescale-body-medium">{text}</p>
+      {actions.length ? (
+        <div className="empty-pane-actions">
+          {actions.map((a, i) =>
+            i === 0 ? (
+              <md-filled-tonal-button key={a.label} onClick={a.run}>
+                {a.label}
+              </md-filled-tonal-button>
+            ) : (
+              <md-text-button key={a.label} onClick={a.run}>
+                {a.label}
+              </md-text-button>
+            ),
+          )}
+        </div>
+      ) : null}
+    </section>
   );
 }
 

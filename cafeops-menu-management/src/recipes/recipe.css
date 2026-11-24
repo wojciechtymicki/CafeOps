@@ -628,16 +628,22 @@
   background: var(--cafeops-added-row);
 }
 
+/* The CafeOps sparkle in a 22×18 tag (Figma "CafeOps marker" 740:40149) */
 .cafeops-marker {
   display: none;
+  flex: none;
   align-items: center;
-  gap: 2px;
-  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space75);
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 18px;
   border-radius: var(--md-sys-shape-corner-extra-small);
   background: var(--cafeops-marker-container);
   color: var(--cafeops-on-marker);
-  white-space: nowrap;
-  --md-icon-size: 12px;
+}
+
+.cafeops-marker svg {
+  display: block;
 }
 
 .highlight-on .cafeops-marker {

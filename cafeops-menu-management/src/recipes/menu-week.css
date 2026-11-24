@@ -399,15 +399,28 @@ button.dish-card:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--md-sys-measurement-space150);
+  gap: var(--md-sys-measurement-space50);
   height: 24px;
+  min-width: 0;
 }
 
+/* The label gives way (…) before the dot or the star: narrow cards with the recipe panel open */
 .dish-state {
   display: inline-flex;
   align-items: center;
   gap: var(--md-sys-measurement-space50);
+  min-width: 0;
   white-space: nowrap;
+}
+
+.dish-state-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dish-state > :not(.dish-state-label) {
+  flex: none;
 }
 
 /* 8px dot in a 16px slot (Figma status badge) */

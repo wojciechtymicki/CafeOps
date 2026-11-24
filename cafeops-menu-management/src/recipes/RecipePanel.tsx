@@ -38,54 +38,107 @@ const SHORT: Record<string, string> = {
 };
 const short = (u: string) => SHORT[u.trim().toLowerCase()] ?? u;
 
-export function RecipePanel({ slot, onClose, onOpenFull }: { slot: PanelSlot; onClose: () => void; onOpenFull: (itemId: string) => void }) {
+export function RecipePanel({
+  slot,
+  onClose,
+  onOpenFull,
+}: {
+  slot: PanelSlot;
+  onClose: () => void;
+  /** Open the full recipe; `sub` = the sub-recipes open in the panel, outermost first */
+  onOpenFull: (itemId: string, sub?: string[]) => void;
+}) {
   const { recipeOf, statusOf, pendingOf } = useRecipeStore();
   const { item } = slot;
   const panel = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<'kitchen' | 'googler'>('kitchen');
+  // Sub-recipes opened from the ingredients, outermost first. The slot stays selected on the
+  // menu: they belong to the dish's recipe, not to a slot of their own
+  const [trail, setTrail] = useState<string[]>([]);
+  const trailRef = useRef(trail);
+  trailRef.current = trail;
+  const openSub = (id: string) => setTrail((t) => [...t, id]);
 
-  // Esc closes; focus moves into the panel so the keyboard follows
+  // Esc goes back out of a sub-recipe, then closes; focus moves into the panel so the keyboard follows
   useEffect(() => {
     panel.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       // Esc belongs to a dialog open over the panel (the full recipe, a menu)
       if (document.querySelector('.modal-layer, md-menu[open], .settings')) return;
-      onClose();
+      if (trailRef.current.length) setTrail((t) => t.slice(0, -1));
+      else onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  // A new dish starts at the top, on Kitchen
+  // A new dish starts at the top, on Kitchen, on its own recipe
   useEffect(() => {
     setTab('kitchen');
+    setTrail([]);
     panel.current?.querySelector('.rp-scroll')?.scrollTo({ top: 0 });
   }, [item.id]);
+  // In and out of a sub-recipe: start at the top
+  useEffect(() => {
+    panel.current?.querySelector('.rp-scroll')?.scrollTo({ top: 0 });
+  }, [trail.length]);
 
   const product = item.productId ? PRODUCT_BY_ID.get(item.productId) : undefined;
   if (product) return <ProductPanel ref={panel} product={product} when={slot.when} onClose={onClose} />;
 
-  const r = item.recipeId ? recipeOf(item.recipeId) : null;
-  const status = item.recipeId ? statusOf(item.recipeId) : null;
-  const pending = item.recipeId ? pendingOf(item.recipeId) : 0;
+  const inSub = trail.length > 0 && !!item.recipeId;
+  const rid = inSub ? trail[trail.length - 1] : item.recipeId;
+  const r = rid ? recipeOf(rid) : null;
+  const status = rid ? statusOf(rid) : null;
+  const pending = rid ? pendingOf(rid) : 0;
   // Required items still missing: shown in red where they belong (Figma 740:40157)
   const missing = new Set<IssueKey>(r ? validate(r).map((i) => i.key) : []);
   const googlerGaps = missing.has('googleStation') || missing.has('productionArea');
 
+  const parent = inSub ? recipeOf(trail.length > 1 ? trail[trail.length - 2] : item.recipeId!) : null;
+  // How much of it the recipe one level up uses: "2.6563 quarts"
+  const usedAs = parent?.ingredients.find((i) => i.link?.kind === 'recipe' && i.link.recipeId === rid);
+  const usedAmount = usedAs ? [usedAs.amount, usedAs.unit].filter(Boolean).join(' ') : '';
+
   return (
-    <aside ref={panel} className="recipe-panel" aria-label={`Recipe: ${r?.title.value || item.dish}`} tabIndex={-1}>
+    <aside ref={panel} className="recipe-panel" aria-label={`${inSub ? 'Sub-recipe' : 'Recipe'}: ${r?.title.value || item.dish}`} tabIndex={-1}>
       <div className="rp-scroll">
         <header className="rp-head">
+          {inSub ? (
+            // The way back: the dish's recipe, then any sub-recipes on the way here
+            <nav className="rp-crumbs md-typescale-label-large" aria-label="Breadcrumb">
+              <ol>
+                {/* One line: the dish's recipe keeps its name, the sub-recipes shorten (…) to fit */}
+                {[item.recipeId!, ...trail.slice(0, -1)].map((id, i) => (
+                  <li key={id} className={i === 0 ? 'rp-crumb-root' : 'rp-crumb-sub'}>
+                    <button type="button" className="rp-crumb" title={recipeOf(id).title.value} onClick={() => setTrail(trail.slice(0, i))}>
+                      {recipeOf(id).title.value}
+                    </button>
+                    <md-icon aria-hidden="true">chevron_right</md-icon>
+                  </li>
+                ))}
+                <li aria-current="page" className="rp-crumb-sub rp-crumb-current" title={r?.title.value}>
+                  <span>{r?.title.value}</span>
+                </li>
+              </ol>
+            </nav>
+          ) : null}
           <div className="rp-title-row">
             <div className="rp-title">
               <h2 className="md-typescale-title-large">{r?.title.value || item.dish}</h2>
-              <p className="md-typescale-body-medium">{slot.when}</p>
+              <p className="md-typescale-body-medium">{inSub ? `Sub-recipe${usedAmount ? ` · ${usedAmount}` : ''} in ${parent?.title.value}` : slot.when}</p>
             </div>
-            <md-icon-button class="rp-close" aria-label="Close recipe" title="Close (Esc)" onClick={onClose}>
+            <md-icon-button
+              class="rp-close"
+              aria-label={inSub ? `Close sub-recipe, back to ${parent?.title.value}` : 'Close recipe'}
+              title={inSub ? `Back to ${parent?.title.value} (Esc)` : 'Close (Esc)'}
+              onClick={inSub ? () => setTrail(trail.slice(0, -1)) : onClose}
+            >
               <md-icon>close</md-icon>
             </md-icon-button>
           </div>
           <div className="rp-pills">
+            {inSub ? <span className="rp-pill neutral md-typescale-label-medium">Sub-recipe</span> : null}
             {r && val(r.concept.value) ? <span className="rp-pill neutral md-typescale-label-medium">{r.concept.value}</span> : null}
             {!r ? <span className="rp-pill red md-typescale-label-medium">No recipe</span> : null}
             {status?.issues ? (
@@ -104,7 +157,12 @@ export function RecipePanel({ slot, onClose, onOpenFull }: { slot: PanelSlot; on
           {r?.photo.value ? <img className="rp-photo" src={r.photo.value} alt={`Plating photo: ${r.title.value}`} /> : null}
         </header>
 
-        {r ? (
+        {r && inSub ? (
+          // A sub-recipe isn't served on its own: no Googler side, just the kitchen
+          <div className="rp-body">
+            <Kitchen r={r} missing={missing} onOpenSub={openSub} />
+          </div>
+        ) : r ? (
           <>
             <div className="rp-tabs" role="tablist" aria-label="Recipe">
               {(['kitchen', 'googler'] as const).map((t) => (
@@ -122,7 +180,7 @@ export function RecipePanel({ slot, onClose, onOpenFull }: { slot: PanelSlot; on
               ))}
             </div>
             <div className="rp-body" role="tabpanel">
-              {tab === 'kitchen' ? <Kitchen r={r} missing={missing} /> : <Googler r={r} missing={missing} />}
+              {tab === 'kitchen' ? <Kitchen r={r} missing={missing} onOpenSub={openSub} /> : <Googler r={r} missing={missing} />}
             </div>
           </>
         ) : (
@@ -163,7 +221,7 @@ export function RecipePanel({ slot, onClose, onOpenFull }: { slot: PanelSlot; on
             </span>
           ) : null}
         </div>
-        <md-filled-button onClick={() => onOpenFull(item.id)}>Open full recipe</md-filled-button>
+        <md-filled-button onClick={() => onOpenFull(item.id, trail)}>Open full recipe</md-filled-button>
       </div>
     </aside>
   );
@@ -337,7 +395,7 @@ function Rows({ rows }: { rows: RowSpec[] }) {
 /** "Chef missing", or "2 missing" */
 const missingMeta = (names: string[]) => (names.length === 1 ? `${names[0]} missing` : `${names.length} missing`);
 
-function Kitchen({ r, missing }: { r: Recipe; missing: Set<IssueKey> }) {
+function Kitchen({ r, missing, onOpenSub }: { r: Recipe; missing: Set<IssueKey>; onOpenSub: (recipeId: string) => void }) {
   const metric = IMPORTED.get(r.id)?.yield.metric;
   const servings = [r.servings.value, [r.servingAmount.value, r.servingUnit.value].filter(Boolean).join(' ')].filter(Boolean).join(' × ');
   const yieldText = [
@@ -347,6 +405,7 @@ function Kitchen({ r, missing }: { r: Recipe; missing: Set<IssueKey> }) {
     .filter(Boolean)
     .join(' / ');
   const items = r.ingredients.filter((i) => i.kind === 'item' && val(i.name));
+  const subCount = items.filter((i) => i.link).length;
   const steps = r.steps.filter((s) => s.kind === 'step' && val(s.text));
   const cafe = (f: { source: string }) => f.source === 'cafeops';
   const m = (k: IssueKey) => missing.has(k);
@@ -369,6 +428,8 @@ function Kitchen({ r, missing }: { r: Recipe; missing: Set<IssueKey> }) {
             ['Yield', yieldText, false, m('yield')],
             ['Serving utensil', r.utensil.value, false, m('utensil')],
             ['Prep time', r.prepTime.value ? `${r.prepTime.value} min` : '', cafe(r.prepTime)],
+            // How many ingredients are recipes of their own (Figma 950:41570); only when there are some
+            ...(subCount ? [['Sub recipes', String(subCount)] as RowSpec] : []),
           ]}
         />
       </section>
@@ -382,6 +443,23 @@ function Kitchen({ r, missing }: { r: Recipe; missing: Set<IssueKey> }) {
               i.kind === 'heading' ? (
                 <li key={i.uid} className="rp-list-heading md-typescale-label-medium">
                   {i.name}
+                </li>
+              ) : i.link?.kind === 'recipe' && IMPORTED.has(i.link.recipeId) ? (
+                // A sub-recipe in the book: the whole row opens it in the panel
+                <li key={i.uid} className="rp-sub">
+                  <button
+                    type="button"
+                    className="rp-sub-open"
+                    onClick={() => onOpenSub((i.link as { recipeId: string }).recipeId)}
+                    aria-label={`Open sub-recipe ${i.name}, ${[i.amount, i.unit].filter(Boolean).join(' ')}`}
+                  >
+                    <span className="rp-ing">
+                      <span className="md-typescale-body-medium rp-link">{i.name}</span>
+                      <span className="md-typescale-body-small rp-muted">sub-recipe</span>
+                    </span>
+                    <span className="md-typescale-body-medium rp-amount">{[i.amount, i.unit].filter(Boolean).join(' ')}</span>
+                    <md-icon aria-hidden="true">chevron_right</md-icon>
+                  </button>
                 </li>
               ) : (
                 <li key={i.uid}>
