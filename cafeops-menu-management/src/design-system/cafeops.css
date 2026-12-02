@@ -13,10 +13,10 @@
 
   /* Tags (Figma 372:3395): rest / hover containers */
   --cafeops-added-container-hover: var(--md-ref-palette-purple70);
-  --cafeops-allergen-container: var(--md-ref-palette-error80);
-  --cafeops-allergen-container-hover: var(--md-ref-palette-error70);
-  --cafeops-on-allergen-container: var(--md-ref-palette-error10);
-  --cafeops-allergen-icon: var(--md-ref-palette-red10);
+  --cafeops-allergen-container: var(--md-ref-palette-orange90);
+  --cafeops-allergen-container-hover: var(--md-ref-palette-orange80);
+  --cafeops-on-allergen-container: var(--md-ref-palette-orange30);
+  --cafeops-allergen-icon: var(--md-ref-palette-orange30);
   --cafeops-tag-error: var(--md-ref-palette-red50);
   --cafeops-tag-error-hover: var(--md-ref-palette-red40);
 
@@ -44,11 +44,11 @@
     --cafeops-note: color-mix(in srgb, var(--md-ref-palette-yellow30) 40%, transparent);
     --cafeops-on-note: var(--md-ref-palette-grey90);
     --cafeops-allergen-text: var(--md-ref-palette-orange80);
-    --cafeops-allergen-container: var(--md-ref-palette-error30);
-    --cafeops-on-allergen-container: var(--md-ref-palette-error90);
+    --cafeops-allergen-container: var(--md-ref-palette-orange30);
+    --cafeops-on-allergen-container: var(--md-ref-palette-orange90);
     --cafeops-added-container-hover: var(--md-ref-palette-purple40);
-    --cafeops-allergen-container-hover: var(--md-ref-palette-error40);
-    --cafeops-allergen-icon: var(--md-ref-palette-error90);
+    --cafeops-allergen-container-hover: var(--md-ref-palette-orange40);
+    --cafeops-allergen-icon: var(--md-ref-palette-orange90);
     --cafeops-tag-error: var(--md-ref-palette-red40);
     --cafeops-tag-error-hover: var(--md-ref-palette-red30);
     --cafeops-thumb-shape: var(--md-ref-palette-primary40);
@@ -65,11 +65,11 @@
   --cafeops-note: color-mix(in srgb, var(--md-ref-palette-yellow30) 40%, transparent);
   --cafeops-on-note: var(--md-ref-palette-grey90);
   --cafeops-allergen-text: var(--md-ref-palette-orange80);
-  --cafeops-allergen-container: var(--md-ref-palette-error30);
-  --cafeops-on-allergen-container: var(--md-ref-palette-error90);
+  --cafeops-allergen-container: var(--md-ref-palette-orange30);
+  --cafeops-on-allergen-container: var(--md-ref-palette-orange90);
   --cafeops-added-container-hover: var(--md-ref-palette-purple40);
-  --cafeops-allergen-container-hover: var(--md-ref-palette-error40);
-  --cafeops-allergen-icon: var(--md-ref-palette-error90);
+  --cafeops-allergen-container-hover: var(--md-ref-palette-orange40);
+  --cafeops-allergen-icon: var(--md-ref-palette-orange90);
   --cafeops-tag-error: var(--md-ref-palette-red40);
   --cafeops-tag-error-hover: var(--md-ref-palette-red30);
   --cafeops-thumb-shape: var(--md-ref-palette-primary40);

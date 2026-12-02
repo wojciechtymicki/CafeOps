@@ -37,6 +37,8 @@ export interface StepRow {
 export interface Recipe {
   id: string;
   tab: string;
+  /** Set only by Certify Recipe in the menu review; editing CafeOps values never certifies */
+  certified?: boolean;
   title: Field<string>;
   concept: Field<string>;
   mealPeriod: Field<string>;
@@ -129,5 +131,5 @@ export function fromImport(r: ImportedRecipe): Recipe {
 
 /** Keys of Recipe whose values are Field<…>. */
 export type FieldKey = {
-  [K in keyof Recipe]: Recipe[K] extends Field<unknown> ? K : never;
+  [K in keyof Recipe]-?: Recipe[K] extends Field<unknown> ? K : never;
 }[keyof Recipe];

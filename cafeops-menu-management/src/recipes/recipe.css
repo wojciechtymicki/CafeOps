@@ -1129,7 +1129,9 @@ md-assist-chip {
   box-shadow: inset 0 2px 0 var(--md-sys-color-primary);
 }
 
+/* Plain number (Figma 1441:60690), on the first line of the step text (the inline field has 3px top padding) */
 .step-num {
+  padding-top: 3px;
   color: var(--md-sys-color-on-surface);
 }
 
@@ -1273,7 +1275,7 @@ md-assist-chip {
 
 /* ---------- diner thumbnail and dish cards (MaitreG components) ---------- */
 
-/* The MaitreG icon tile, scaled up to fill the card as the dish sheet's hero does */
+/* The MaitreG icon tile at the kit's size (88px frame) on a ground filling the card (Figma 602:39915) */
 .thumb-hero {
   border-radius: var(--md-sys-shape-corner-small);
   overflow: hidden;
@@ -1283,7 +1285,6 @@ md-assist-chip {
   width: 100%;
   height: auto;
   aspect-ratio: 154 / 122;
-  --mg-dish-icon-zoom: 2.2;
 }
 
 .thumb-empty {

@@ -42,6 +42,10 @@ interface Store {
   acceptAll: () => number;
   /** How many CafeOps values on this recipe still wait to be accepted. */
   pendingCafeOps: number;
+  /** This recipe is certified (no issues, and certified in the menu review, or it had nothing from CafeOps to check) */
+  certified: boolean;
+  /** CafeOps added data to this recipe on import, so it has to be certified before it's served */
+  needsCertifying: boolean;
   /** Back to the recipe list. */
   openList: () => void;
   /* ---------- Menu review (Menu tab) ---------- */
@@ -282,13 +286,15 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 });
   };
 
+  const needsCert = (id: string) => cafeOpsKeys(baseOf(id)).length > 0;
   const issuesOf = (id: string) => validate(edits[id] ?? baseOf(id));
   const menuMealsOf = (id: string) => MEALS.filter((m) => menuItems.some((i) => i.recipeId === id && itemsInMeal(m).includes(i.id)));
   const statusOf = (id: string): RecipeStatus => {
     const r = edits[id] ?? baseOf(id);
     const issues = validate(r).length;
-    // Certified only with no issues. If a certified recipe loses required data it shows the issues; its accepted CafeOps content stays accepted
-    return { issues, certified: !issues && cafeOpsKeys(r).length === 0 };
+    // Certification is about CafeOps data and comes only from Certify Recipe: editing every CafeOps value makes them
+    // yours but doesn't certify. A recipe CafeOps added nothing to has nothing to certify. With issues it's never certified.
+    return { issues, certified: !issues && (!!r.certified || !needsCert(id)) };
   };
   const titleOf = (id: string) => (edits[id] ?? null)?.title.value ?? IMPORTED.get(id)!.title;
 
@@ -320,11 +326,10 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       window.scrollTo({ top: 0 });
     },
     acceptAll: () => {
-      const keys = cafeOpsKeys(recipe);
       // A recipe with issues can't be certified
-      if (!keys.length || issues.length) return 0;
-      mutate(acceptCafeOps);
-      return keys.length;
+      if (issues.length || recipe.certified || !needsCert(selectedId)) return 0;
+      mutate((r) => ({ ...acceptCafeOps(r), certified: true }));
+      return 1;
     },
     menuItems,
     menuItemId,
@@ -350,10 +355,10 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     certify: (ids) => {
       const ok = ids.filter((id) => {
         const r = edits[id] ?? baseOf(id);
-        return !validate(r).length && cafeOpsKeys(r).length;
+        return !validate(r).length && !r.certified && needsCert(id);
       });
       if (!ok.length) return 0;
-      setEdits((all) => ({ ...all, ...Object.fromEntries(ok.map((id) => [id, acceptCafeOps(all[id] ?? baseOf(id))])) }));
+      setEdits((all) => ({ ...all, ...Object.fromEntries(ok.map((id) => [id, { ...acceptCafeOps(all[id] ?? baseOf(id)), certified: true }])) }));
       touch();
       return ok.length;
     },
@@ -368,6 +373,8 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
         return next;
       }),
     pendingCafeOps: cafeOpsKeys(recipe).length,
+    certified: statusOf(selectedId).certified,
+    needsCertifying: needsCert(selectedId),
     openList: () => {
       setHistory([]);
       setSnack(null);
@@ -420,7 +427,7 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       if (!prev) return;
       const keys = changedCafeOps(base, prev);
       if (!keys.length) return;
-      setEdits((all) => ({ ...all, [selectedId]: { ...prev, ...Object.fromEntries(keys.map((k) => [k, base[k]])) } }));
+      setEdits((all) => ({ ...all, [selectedId]: { ...prev, ...Object.fromEntries(keys.map((k) => [k, base[k]])), certified: false } }));
       showSnack('CafeOps data reverted to the imported values', () => setEdits((all) => ({ ...all, [selectedId]: prev })));
     },
     cafeOpsChanged: edits[selectedId] ? changedCafeOps(base, edits[selectedId]).length : 0,

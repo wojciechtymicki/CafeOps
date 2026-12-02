@@ -67,7 +67,7 @@
   background: var(--md-sys-color-outline-variant);
 }
 
-.step-num {
+.import-steps .step-num {
   display: grid;
   place-items: center;
   width: 20px;

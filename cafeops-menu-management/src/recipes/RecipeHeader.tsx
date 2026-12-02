@@ -37,6 +37,8 @@ export function RecipeHeader() {
     notImported,
     acceptAll,
     pendingCafeOps,
+    certified,
+    needsCertifying,
     mutate,
     view,
     menuMealsOf,
@@ -44,6 +46,7 @@ export function RecipeHeader() {
   // On this week's menu the slot sets the meal period: a plain tag, not a dropdown
   const menuMeals = menuMealsOf(recipe.id);
   const inMenu = view === 'menu';
+  const showCertify = inMenu && needsCertifying && !certified;
   const accept = () => {
     const before = recipe;
     const n = acceptAll();
@@ -113,16 +116,11 @@ export function RecipeHeader() {
               invalid={!recipe.title.value.trim()}
             />
             {/* In the menu review the list and the error bar already say it (Figma 602:54492) */}
-            {inMenu ? null : <StatusTags status={{ issues: issues.length, certified: !pendingCafeOps }} />}
+            {inMenu ? null : <StatusTags status={{ issues: issues.length, certified }} />}
           </div>
         </div>
         <div className="header-icons">
           <AutosaveStatus saving={saving} edited={edited} />
-          {tab === 'googler' ? (
-            <md-icon-button aria-label="Recipe details">
-              <md-icon>info</md-icon>
-            </md-icon-button>
-          ) : null}
           <md-icon-button id="recipe-more" aria-label="More options" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
             <md-icon>more_vert</md-icon>
           </md-icon-button>
@@ -163,7 +161,7 @@ export function RecipeHeader() {
             <div slot="headline">Revert CafeOps data?</div>
             <div slot="content" className="md-typescale-body-medium">
               All changes made to data added by CafeOps go back to the imported values. Your other edits stay.
-              {!issues.length && !pendingCafeOps ? ' This recipe will need to be certified again.' : ''}
+              {certified && needsCertifying ? ' This recipe will need to be certified again.' : ''}
             </div>
             <div slot="actions">
               <md-text-button onClick={() => revertDialog.current?.close('cancel')}>Cancel</md-text-button>
@@ -235,32 +233,40 @@ export function RecipeHeader() {
             );
           })}
         </md-tabs>
-        {pendingCafeOps ? (
+        {pendingCafeOps || showCertify ? (
           <div className="header-actions">
-            <label className="highlight-switch md-typescale-label-small">
-              <md-icon aria-hidden="true">info</md-icon>
-              Highlight content added by CafeOps
-              <md-switch
-                onChange={(e) => setSettings({ highlight: e.currentTarget.selected })}
-                selected={settings.highlight}
-                icons
-                showOnlySelectedIcon
-                class="cafeops-switch"
-              />
-            </label>
-            {/* Certifying happens only in the menu review. On the recipes page you fix issues; CafeOps values stay editable */}
-            {inMenu ? (
+            {pendingCafeOps ? (
+              <label className="highlight-switch md-typescale-label-small">
+                <md-icon aria-hidden="true">info</md-icon>
+                Highlight content added by CafeOps
+                <md-switch
+                  onChange={(e) => setSettings({ highlight: e.currentTarget.selected })}
+                  selected={settings.highlight}
+                  icons
+                  showOnlySelectedIcon
+                  class="cafeops-switch"
+                />
+              </label>
+            ) : (
+              // Every CafeOps value was edited or accepted: nothing left to highlight
+              <span className="enhanced-by md-typescale-label-small">
+                <md-icon aria-hidden="true">info</md-icon>
+                Enhanced by CafeOps
+              </span>
+            )}
+            {/* Certifying happens only in the menu review, and only through this button. On the recipes page you fix issues; CafeOps values stay editable */}
+            {showCertify ? (
               <DisabledTip
                 id="accept-all-tip"
                 tip={
                   issues.length
                     ? `Fix the ${issues.length === 1 ? 'missing item' : `${issues.length} missing items`} first. A recipe with issues can’t be certified.`
-                    : !settings.highlight
+                    : pendingCafeOps && !settings.highlight
                       ? 'Turn on highlighting to see what CafeOps added before accepting it.'
                       : null
                 }
               >
-                <md-filled-button class="accept-all" disabled={!!issues.length || !settings.highlight} onClick={accept}>
+                <md-filled-button class="accept-all" disabled={!!issues.length || (!!pendingCafeOps && !settings.highlight)} onClick={accept}>
                   <md-icon slot="icon" aria-hidden="true">
                     check_small
                   </md-icon>
@@ -270,7 +276,7 @@ export function RecipeHeader() {
             ) : null}
           </div>
         ) : (
-          // Accepted (Figma 602:57419): CafeOps values are ordinary fields now; just say where they came from
+          // Certified, or nothing from CafeOps (Figma 602:57419): just say where the values came from
           <span className="enhanced-by md-typescale-label-small">
             <md-icon aria-hidden="true">info</md-icon>
             Enhanced by CafeOps

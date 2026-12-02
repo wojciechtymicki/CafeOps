@@ -191,7 +191,8 @@ function DishCardPreview() {
         image={icon ? <DishCardIcon icon={icon} size="sm" /> : undefined}
       />
     ) : (
-      <DishCardMini block name={name} allergens={allergens} showAddToTray />
+      // Where space is short the mini card has no add button (Figma 602:39915)
+      <DishCardMini block name={name} allergens={allergens} showAddToTray={k === kind} />
     );
 
   return (
