@@ -17,6 +17,8 @@ interface Props {
   onChange: (value: string) => void;
   /** Accessible name, e.g. "Unit for Green Kale". */
   label: string;
+  /** Outlined in red: a required value that is missing */
+  invalid?: boolean;
   /**
    * 'inline': reads as text, caret on hover (units, utensil).
    * 'chip': a tag chip with a caret on hover (meal period, cuisine…).
@@ -29,7 +31,7 @@ interface Props {
 }
 
 /** A value that opens an M3 menu (Material Web md-menu) to pick a new one. */
-export function MenuSelect({ value, options, onChange, label, variant = 'inline', tone = 'neutral', placeholder = '—', className = '' }: Props) {
+export function MenuSelect({ value, options, onChange, label, variant = 'inline', tone = 'neutral', placeholder = '—', className = '', invalid }: Props) {
   const id = useId().replace(/:/g, '');
   const [open, setOpen] = useState(false);
   const menuRef = useMdEvent<MdMenu>('closed', () => setOpen(false));
@@ -44,6 +46,7 @@ export function MenuSelect({ value, options, onChange, label, variant = 'inline'
         className={variant === 'chip' ? tagClass(tone, true, 'tag-dd') : 'inl inl-dd md-typescale-body-medium'}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-invalid={invalid || undefined}
         aria-label={`${label}: ${value || 'not set'}`}
         onClick={() => setOpen((o) => !o)}
       >
@@ -64,11 +67,7 @@ export function MenuSelect({ value, options, onChange, label, variant = 'inline'
               setOpen(false);
             }}
           >
-            {o.value === value ? (
-              <md-icon slot="start">check</md-icon>
-            ) : (
-              <span slot="start" className="menu-check-space" />
-            )}
+            {o.value === value ? <md-icon slot="start">check</md-icon> : <span slot="start" className="menu-check-space" />}
             <div slot="headline">{o.label ?? o.value}</div>
             {o.supporting ? <div slot="supporting-text">{o.supporting}</div> : null}
           </md-menu-item>

@@ -370,16 +370,28 @@ function ProcedureCard() {
           data-issue={missing('portionSize') ? 'portionSize' : undefined}
         >
           <span className="muted">Portion size: </span>
-          <AddWhenEmpty empty={missing('portionSize')} label="portion size">
+          {/* Always shown; when missing, the empty amount and unit are outlined in red. Spaced like the ingredient Amount cell */}
+          <span className="amount-cell portion-value">
             <InlineField
               value={recipe.portionAmount.value}
               onChange={(v) => set('portionAmount', v)}
               label="Portion amount"
-              placeholder="0"
-              invalid={recipe.portionAmount.value !== '' && parseAmount(recipe.portionAmount.value) === null}
+              placeholder="amount"
+              invalid={
+                missing('portionSize')
+                  ? parseAmount(recipe.portionAmount.value) === null
+                  : recipe.portionAmount.value !== '' && parseAmount(recipe.portionAmount.value) === null
+              }
             />
-            <MenuSelect value={recipe.portionUnit.value} options={[...PORTION_UNITS]} onChange={(v) => set('portionUnit', v)} label="Portion unit" />
-          </AddWhenEmpty>
+            <MenuSelect
+              value={recipe.portionUnit.value}
+              options={[...PORTION_UNITS]}
+              onChange={(v) => set('portionUnit', v)}
+              label="Portion unit"
+              placeholder="unit"
+              invalid={missing('portionSize') && !recipe.portionUnit.value.trim()}
+            />
+          </span>
         </div>
         {steps.map((s, i) => {
           const n = numbers[i];
