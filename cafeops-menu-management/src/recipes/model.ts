@@ -37,7 +37,7 @@ export interface StepRow {
 export interface Recipe {
   id: string;
   tab: string;
-  /** Set only by Certify Recipe in the menu review; editing CafeOps values never certifies */
+  /** Set only by Certify Recipe (optional on Recipes, required in the menu review); editing CafeOps values never certifies */
   certified?: boolean;
   title: Field<string>;
   concept: Field<string>;

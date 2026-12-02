@@ -46,11 +46,12 @@ export function RecipeHeader() {
   // On this week's menu the slot sets the meal period: a plain tag, not a dropdown
   const menuMeals = menuMealsOf(recipe.id);
   const inMenu = view === 'menu';
-  const showCertify = inMenu && needsCertifying && !certified;
+  // Certify Recipe on both pages (Figma 1441:60690): optional on Recipes, required in the menu review before a dish is ready
+  const showCertify = needsCertifying && !certified;
   const accept = () => {
     const before = recipe;
     const n = acceptAll();
-    if (n) showSnack(inMenu ? `“${recipe.title.value}” certified` : 'CafeOps content was accepted', () => mutate(() => before));
+    if (n) showSnack(`“${recipe.title.value}” certified`, () => mutate(() => before));
   };
   const deleteDialog = useMdEvent<MdDialog>('close', (el) => {
     if (el.returnValue !== 'delete') return;
@@ -254,7 +255,7 @@ export function RecipeHeader() {
                 Enhanced by CafeOps
               </span>
             )}
-            {/* Certifying happens only in the menu review, and only through this button. On the recipes page you fix issues; CafeOps values stay editable */}
+            {/* Only this button certifies; editing CafeOps values never does */}
             {showCertify ? (
               <DisabledTip
                 id="accept-all-tip"
