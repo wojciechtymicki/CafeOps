@@ -55,6 +55,8 @@ interface Store {
   /** Open the menu review dialog on this dish (or the current one). */
   /** Open the review on a dish; `sub` opens a sub-recipe of it (outermost first), with breadcrumbs back to the dish */
   openMenu: (itemId?: string, sub?: string[]) => void;
+  /** The week's menu itself, with the review closed (the nav rail's Menu) */
+  openMenuWeek: () => void;
   /** The review dialog is open over the week's menu. */
   menuReviewOpen: boolean;
   /** Close the review dialog, back to the week's menu. */
@@ -338,6 +340,10 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       setMenuReviewOpen(true);
       // With no dish named, start on the first one that needs fixing
       openMenuItem(itemId ?? menuItems.find((i) => !i.productId && (!i.recipeId || statusOf(i.recipeId).issues))?.id ?? menuItemId, sub);
+    },
+    openMenuWeek: () => {
+      setView('menu');
+      setMenuReviewOpen(false);
     },
     menuReviewOpen,
     closeMenuReview: () => {

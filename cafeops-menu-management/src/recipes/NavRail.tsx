@@ -6,7 +6,7 @@
 import { useRecipeStore } from './store';
 
 export function NavRail() {
-  const { view, openList, openMenu, settingsOpen, setSettingsOpen } = useRecipeStore();
+  const { view, openList, openMenuWeek, settingsOpen, setSettingsOpen } = useRecipeStore();
   return (
     <nav className="nav-rail" aria-label="CafeOps">
       <md-icon-button aria-label="Menu" title="Coming soon">
@@ -15,7 +15,7 @@ export function NavRail() {
       <div className="nav-items">
         <NavItem icon="shelves" label="Inventory" />
         <NavItem icon="menu_book" label="Recipes" active={view !== 'menu'} current={view === 'list'} onClick={view === 'list' ? undefined : openList} />
-        <NavItem icon="view_week" label="Menu" active={view === 'menu'} current={view === 'menu'} onClick={view === 'menu' ? undefined : () => openMenu()} />
+        <NavItem icon="view_week" label="Menu" active={view === 'menu'} current={view === 'menu'} onClick={view === 'menu' ? undefined : openMenuWeek} />
       </div>
       <button
         type="button"
