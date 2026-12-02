@@ -2,6 +2,38 @@
 
 export const INGREDIENT_UNITS = ['oz', 'lbs', 'fl oz', 'quarts', 'gallons', 'g', 'kg', 'ml', 'l', 'each'] as const;
 export const YIELD_UNITS = ['pounds', 'oz', 'quarts', 'gallons', 'kilograms', 'each'] as const;
+/** One serving: weight first; fl oz and each because recipe sheets use them too */
+export const PORTION_UNITS = ['oz', 'g', 'lbs', 'kg', 'fl oz', 'each'] as const;
+
+/**
+ * Split the sheet's free-text portion ("4 oz", "4oz.", ".5 fl oz", "1 egg",
+ * "one each", "1 rangoon (11 g)") into an amount and one of PORTION_UNITS.
+ * Anything else ("N/A") gives no amount, so it counts as missing.
+ */
+export function parsePortion(text: string): { amount: string; unit: string } {
+  const t = text
+    .trim()
+    .toLowerCase()
+    .replace(/^one\b/, '1')
+    .replace(/\(.*\)/, '')
+    .trim();
+  const m = t.match(/^(\d*[.,]?\d+)\s*([a-z ]*?)\.?$/);
+  if (!m) return { amount: '', unit: '' };
+  const amount = fmt(parseAmount(m[1]), 4);
+  const u = m[2].trim();
+  const unit = /^(fl\.? ?oz|fluid ounces?)$/.test(u)
+    ? 'fl oz'
+    : /^(oz|ounces?)$/.test(u)
+      ? 'oz'
+      : /^(g|grams?)$/.test(u)
+        ? 'g'
+        : /^(lbs?|pounds?)$/.test(u)
+          ? 'lbs'
+          : /^(kg|kilograms?)$/.test(u)
+            ? 'kg'
+            : 'each'; // "1 egg", "1 each", "1 rangoon"
+  return { amount, unit };
+}
 
 // unit -> [converted unit, factor]
 const CONVERSIONS: Record<string, [string, number]> = {

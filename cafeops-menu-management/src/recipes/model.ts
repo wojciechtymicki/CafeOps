@@ -8,7 +8,7 @@
 import type { DishIcon } from '../maitreg/components/DishCardIcon/dish-icons';
 import { iconForProtein } from './rules';
 import type { ImportedRecipe, IngredientLink } from './types';
-import { fmt } from './units';
+import { fmt, parsePortion } from './units';
 
 export type Source = 'sheet' | 'cafeops' | 'user';
 export interface Field<T> {
@@ -56,7 +56,9 @@ export interface Recipe {
   servings: Field<string>;
   servingAmount: Field<string>;
   servingUnit: Field<string>;
-  portionSize: Field<string>;
+  /** One serving, e.g. 4 oz (the sheet's free text, split into amount + unit) */
+  portionAmount: Field<string>;
+  portionUnit: Field<string>;
   utensil: Field<string>;
   chefNotes: Field<string>;
   additionalNotes: Field<string>;
@@ -111,7 +113,8 @@ export function fromImport(r: ImportedRecipe): Recipe {
     servings: sheet(r.servings.count === null ? '' : fmt(r.servings.count, 0)),
     servingAmount: sheet(r.servings.weight.amount === null ? '' : fmt(r.servings.weight.amount, 4)),
     servingUnit: sheet(r.servings.weight.unit),
-    portionSize: sheet(r.portionSize),
+    portionAmount: sheet(parsePortion(r.portionSize).amount),
+    portionUnit: sheet(parsePortion(r.portionSize).unit),
     utensil: sheet(r.utensil),
     chefNotes: sheet(r.chefNotes),
     additionalNotes: sheet(r.platingInstructions),

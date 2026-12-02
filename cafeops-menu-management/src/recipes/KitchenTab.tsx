@@ -9,7 +9,7 @@ import { uid, type IngredientRow, type Recipe, type StepRow } from './model';
 import { conflictsOf, DIET_LABELS, MAJOR_ALLERGENS, visibleDietLabels } from './rules';
 import { IMPORTED, useFieldView, useRecipeStore } from './store';
 import { NO_ALLERGENS, type IssueKey } from './validation';
-import { convert, fmt, INGREDIENT_UNITS, parseAmount, YIELD_UNITS } from './units';
+import { convert, fmt, INGREDIENT_UNITS, parseAmount, PORTION_UNITS, YIELD_UNITS } from './units';
 
 /** The pill on a card whose required content is missing. */
 function useCardError(key: IssueKey) {
@@ -369,9 +369,16 @@ function ProcedureCard() {
           className={`seg-row md-typescale-body-medium ${missing('portionSize') ? 'field-error' : ''}`}
           data-issue={missing('portionSize') ? 'portionSize' : undefined}
         >
-          <span className="muted">For one serving: </span>
+          <span className="muted">Portion size: </span>
           <AddWhenEmpty empty={missing('portionSize')} label="portion size">
-            <InlineField value={recipe.portionSize.value} onChange={(v) => set('portionSize', v)} label="Portion size" placeholder="portion" />
+            <InlineField
+              value={recipe.portionAmount.value}
+              onChange={(v) => set('portionAmount', v)}
+              label="Portion amount"
+              placeholder="0"
+              invalid={recipe.portionAmount.value !== '' && parseAmount(recipe.portionAmount.value) === null}
+            />
+            <MenuSelect value={recipe.portionUnit.value} options={[...PORTION_UNITS]} onChange={(v) => set('portionUnit', v)} label="Portion unit" />
           </AddWhenEmpty>
         </div>
         {steps.map((s, i) => {
