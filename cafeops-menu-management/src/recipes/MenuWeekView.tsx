@@ -441,14 +441,9 @@ function DishCard({
     >
       <span className="dish-name md-typescale-title-small">{dishName(id)}</span>
       <span className="dish-status">
-        {st.kind === 'certified' ? (
+        {st.kind === 'certified' || st.kind === 'product' ? (
+          // Nothing to flag: certified, or a product (bought, not cooked; its panel says what's known)
           <span />
-        ) : st.kind === 'product' ? (
-          // Bought, not cooked: no recipe to fix or certify
-          <span className="dish-state product md-typescale-label-medium">
-            <md-icon aria-hidden="true">inventory_2</md-icon>
-            <span className="dish-state-label">Product</span>
-          </span>
         ) : (
           <span className={`dish-state md-typescale-label-medium ${st.kind === 'not-certified' ? 'warn' : 'error'}`}>
             <span className="dish-dot" aria-hidden="true" />

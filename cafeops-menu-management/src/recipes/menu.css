@@ -266,11 +266,17 @@
 
 /* The recipe header: title, back button and tabs at their compact size from the
    start and fixed, so the title stays on the week title's baseline. Only the
-   chips and source row folds away on scroll (28px row + 8px gap = 36px, the
-   scroll distance set in RecipeHeader), given back as margin so nothing jumps. */
+   chips and source row (28px, right under the title row) folds away on scroll, the
+   scroll distance set in RecipeHeader, given back as margin so nothing jumps.
+   Padding 12 / 16 / 0 (Figma 683:50718). */
 .in-menu .recipe-header {
-  padding-top: 12px;
-  margin-bottom: calc((36px + var(--bar-lost)) * var(--collapse));
+  padding: 12px var(--md-sys-measurement-space200) 0;
+  margin-bottom: calc((28px + var(--bar-lost)) * var(--collapse));
+}
+
+/* Title row (48px) and the chips row touch; the tabs start 12px under them */
+.in-menu .recipe-header .header-top {
+  row-gap: 0;
 }
 
 /* Title large at the top of its 48px row (Figma 749:48073), so its line starts 16px down, level with the café's */
@@ -291,7 +297,7 @@
 }
 
 .in-menu .recipe-header .header-bottom {
-  margin-top: 4px;
+  margin-top: var(--md-sys-measurement-space150);
 }
 
 /* No back button here: the title takes its column */
@@ -312,9 +318,30 @@
   container: recipe / inline-size;
 }
 
-/* Narrower than the recipe page on its own: a slimmer side column */
+/* Recipe details (Figma 683:50717): 8px all round, 8px between a 296px side column and the main one */
+.in-menu .recipe-body {
+  padding: var(--md-sys-measurement-space100);
+}
+
 .in-menu .columns {
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  gap: var(--md-sys-measurement-space100);
+}
+
+/* Card header 48px (Figma "Card header", "Card title") */
+.in-menu .card-head {
+  min-height: 48px;
+}
+
+/* Plating photo 264 × 256 */
+.in-menu .col-side .img-hit img {
+  aspect-ratio: auto;
+  height: 256px;
+}
+
+/* Info rows: label and value 8px apart */
+.in-menu .col-side .field-row {
+  column-gap: var(--md-sys-measurement-space100);
 }
 
 /* One line of source text: it gives way (ellipsis) before the chips do */
@@ -333,6 +360,25 @@
 .in-menu .ing-row {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 116px 60px minmax(0, 0.8fr) 32px;
   gap: var(--md-sys-measurement-space150);
+}
+
+/* Rows 40px, the heading row 56px; both 16px in from the edge so headings sit over their values (Figma table cells) */
+.in-menu .ing-row:not(.ing-head) {
+  min-height: 40px;
+}
+
+/* The row's ⋮ button at 32px so it doesn't stretch the row past 40 */
+.in-menu .ing-row .row-actions md-icon-button {
+  width: 32px;
+  height: 32px;
+  --md-icon-button-state-layer-width: 32px;
+  --md-icon-button-state-layer-height: 32px;
+  --md-icon-button-icon-size: 20px;
+}
+
+.in-menu .ing-head {
+  min-height: 56px;
+  padding-inline: var(--md-sys-measurement-space200);
 }
 
 .in-menu .amount-cell {

@@ -447,12 +447,6 @@ button.dish-card:focus-visible {
   background: var(--md-ref-palette-yellow60);
 }
 
-/* A product (bought, not cooked): neutral, with its own icon instead of a status dot */
-.dish-state.product {
-  color: var(--md-sys-color-on-surface-variant);
-  --md-icon-size: 16px;
-}
-
 .dish-star {
   flex: none;
   width: 24px;

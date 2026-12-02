@@ -3,7 +3,7 @@ import bookJson from '../data/recipes.json';
 import { fromImport, type Field, type FieldKey, type Recipe } from './model';
 import type { ImportedRecipe, RecipeBook } from './types';
 import type { RecipeStatus } from './StatusTags';
-import { MENU_ITEMS, type MenuItem } from './menuWeek';
+import { MEALS, MENU_ITEMS, itemsInMeal, type Meal, type MenuItem } from './menuWeek';
 import { blankItem, restoreItem, validate, type Issue, type IssueKey } from './validation';
 
 const book = bookJson as RecipeBook;
@@ -67,6 +67,8 @@ interface Store {
   snapshot: (ids: string[]) => Record<string, Recipe | undefined>;
   /** Missing required items of any recipe, with edits and simulation applied. */
   issuesOf: (id: string) => Issue[];
+  /** The meals a recipe is served at on this week's menu (its slots set its meal period); empty when it isn't on the menu */
+  menuMealsOf: (id: string) => Meal[];
   /** Issues and certification of any recipe, for its status tags. */
   statusOf: (id: string) => RecipeStatus;
   /** A recipe's current title (edits applied). */
@@ -111,6 +113,10 @@ interface Store {
   mutate: (fn: (r: Recipe) => Recipe) => void;
   reset: () => void;
   edited: boolean;
+  /** Put every value CafeOps added back as imported; other edits stay. A certified recipe needs certifying again. */
+  revertCafeOps: () => void;
+  /** How many values CafeOps added have been changed (edited or accepted) in this recipe */
+  cafeOpsChanged: number;
   saving: boolean;
   snack: Snack | null;
   showSnack: (message: string, undo?: () => void) => void;
@@ -151,7 +157,11 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   const [order, setOrder] = useState<string[]>(() => RECIPE_LIST.map((r) => r.id));
   const [edits, setEdits] = useState<Record<string, Recipe>>({});
   const [tab, setTab] = useState<TabId>('kitchen');
-  const [settings, setSettingsState] = useState<Settings>({ highlight: true });
+  // CafeOps highlighting per place: off on the recipes page (fix issues there, CafeOps values are
+  // just values you can edit), on in the menu review (certifying accepts them, so you see what's added)
+  const [highlightBy, setHighlightBy] = useState<{ recipes: boolean; menu: boolean }>({ recipes: false, menu: true });
+  const highlightKey = view === 'menu' ? 'menu' : 'recipes';
+  const settings: Settings = { highlight: highlightBy[highlightKey] };
   const [saving, setSaving] = useState(false);
   const [snack, setSnack] = useState<Snack | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
@@ -273,6 +283,7 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
   };
 
   const issuesOf = (id: string) => validate(edits[id] ?? baseOf(id));
+  const menuMealsOf = (id: string) => MEALS.filter((m) => menuItems.some((i) => i.recipeId === id && itemsInMeal(m).includes(i.id)));
   const statusOf = (id: string): RecipeStatus => {
     const r = edits[id] ?? baseOf(id);
     const issues = validate(r).length;
@@ -364,6 +375,7 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       window.scrollTo({ top: 0 });
     },
     issuesOf,
+    menuMealsOf,
     statusOf,
     titleOf,
     recipeOf: (id) => edits[id] ?? baseOf(id),
@@ -389,7 +401,9 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
     tab,
     setTab,
     settings,
-    setSettings: (s) => setSettingsState((cur) => ({ ...cur, ...s })),
+    setSettings: (s) => {
+      if (s.highlight !== undefined) setHighlightBy((h) => ({ ...h, [highlightKey]: s.highlight }));
+    },
     set,
     mutate,
     reset: () => {
@@ -401,6 +415,15 @@ export function RecipeStoreProvider({ children }: { children: ReactNode }) {
       showSnack('Edits discarded; showing the imported recipe');
     },
     edited: !!edits[selectedId],
+    revertCafeOps: () => {
+      const prev = edits[selectedId];
+      if (!prev) return;
+      const keys = changedCafeOps(base, prev);
+      if (!keys.length) return;
+      setEdits((all) => ({ ...all, [selectedId]: { ...prev, ...Object.fromEntries(keys.map((k) => [k, base[k]])) } }));
+      showSnack('CafeOps data reverted to the imported values', () => setEdits((all) => ({ ...all, [selectedId]: prev })));
+    },
+    cafeOpsChanged: edits[selectedId] ? changedCafeOps(base, edits[selectedId]).length : 0,
     saving,
     snack,
     showSnack,
@@ -414,6 +437,11 @@ function acceptCafeOps(r: Recipe): Recipe {
   const next = { ...r } as Record<string, unknown>;
   for (const k of cafeOpsKeys(r)) next[k] = { ...(r[k] as Field<unknown>), source: 'user' };
   return next as unknown as Recipe;
+}
+
+/** The fields CafeOps added on import that are no longer as imported (edited, or accepted by certifying). */
+function changedCafeOps(base: Recipe, now: Recipe): (keyof Recipe)[] {
+  return cafeOpsKeys(base).filter((k) => JSON.stringify(now[k]) !== JSON.stringify(base[k]));
 }
 
 /** The fields of a recipe that still hold CafeOps values nobody has accepted or edited. */

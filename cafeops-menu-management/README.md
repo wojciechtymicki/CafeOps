@@ -70,7 +70,7 @@ Where enrichment shows on the page:
 | Allergens | Kitchen › Standard allergens; Googler; dish cards |
 | Diet Label | Kitchen and Googler › Diet labels (hidden if it conflicts with an allergen) |
 | Cuisine, Primary Protein | Googler › Behind the scenes; thumbnail icon and label |
-| Prep Time | Kitchen › Recipe info |
+| Prep Time | Kitchen › Recipe info, as a plain sheet value (entered by hand; not marked or certified as CafeOps data) |
 | Recipe, Sub-recipe | not shown (duplicate the title; Sub-recipe is always False) |
 
 ## Run

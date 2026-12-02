@@ -28,11 +28,22 @@ function SubRecipeName({ row, onChange }: { row: IngredientRow; onChange: (name:
     <span className="sub-name">
       <InlineField wrap value={row.name} onChange={onChange} label="Sub-recipe name" placeholder="Sub-recipe name" className="inl-link" />
       {inBook ? (
-        <md-icon-button class="sub-open" aria-label={`Open ${row.name}`} title="Open this sub-recipe" onClick={() => select((link as { recipeId: string }).recipeId, { push: true })}>
+        <md-icon-button
+          class="sub-open"
+          aria-label={`Open ${row.name}`}
+          title="Open this sub-recipe"
+          onClick={() => select((link as { recipeId: string }).recipeId, { push: true })}
+        >
           <md-icon>arrow_outward</md-icon>
         </md-icon-button>
       ) : link.kind === 'external' ? (
-        <md-icon-button class="sub-open" href={link.url} target="_blank" aria-label={`Open ${row.name} in its spreadsheet`} title="Sub-recipe in another spreadsheet">
+        <md-icon-button
+          class="sub-open"
+          href={link.url}
+          target="_blank"
+          aria-label={`Open ${row.name} in its spreadsheet`}
+          title="Sub-recipe in another spreadsheet"
+        >
           <md-icon>open_in_new</md-icon>
         </md-icon-button>
       ) : null}
@@ -77,7 +88,9 @@ function IngredientsCard() {
           <span role="columnheader">Amount</span>
           <span role="columnheader">Conversion</span>
           <span role="columnheader">UPC / GTIN</span>
-          <span role="columnheader" className="sr-only">Actions</span>
+          <span role="columnheader" className="sr-only">
+            Actions
+          </span>
         </div>
         {recipe.ingredients.map((row) => {
           if (row.kind === 'heading')
@@ -115,7 +128,9 @@ function IngredientsCard() {
                 <InlineField value={row.amount} onChange={(v) => update(row.uid, { amount: v })} label={`Amount of ${nm}`} placeholder="0" invalid={invalid} />
                 <MenuSelect value={row.unit} options={[...INGREDIENT_UNITS]} onChange={(v) => update(row.uid, { unit: v })} label={`Unit for ${nm}`} />
               </span>
-              <span role="cell" className="md-typescale-body-medium conv">{conv && !invalid ? `${fmt(conv.amount)} ${conv.unit}` : '—'}</span>
+              <span role="cell" className="md-typescale-body-medium conv">
+                {conv && !invalid ? `${fmt(conv.amount)} ${conv.unit}` : '—'}
+              </span>
               <span role="cell">
                 <InlineField value={row.upc} onChange={(v) => update(row.uid, { upc: v })} label={`UPC / GTIN for ${nm}`} placeholder="—" />
               </span>
@@ -141,7 +156,14 @@ function IngredientsCard() {
         </md-text-button>
       ) : null}
       <NoteBox title="Ingredient notes">
-        <InlineField multiline value={recipe.ingredientNotes.value} onChange={(v) => set('ingredientNotes', v)} label="Ingredient notes" placeholder="Not provided" className="note-field" />
+        <InlineField
+          multiline
+          value={recipe.ingredientNotes.value}
+          onChange={(v) => set('ingredientNotes', v)}
+          label="Ingredient notes"
+          placeholder="Not provided"
+          className="note-field"
+        />
       </NoteBox>
     </CollapsibleCard>
   );
@@ -168,7 +190,17 @@ function AllergensCard() {
         <FieldRow label="Allergens / sensitivities" issue={error ? 'allergens-row' : false}>
           <span className="chip-row">
             {cardAllergens.map((a) => (
-              <RemovableChip key={a} label={a} tone={a === NO_ALLERGENS ? 'neutral' : 'allergen'} onRemove={() => set('allergens', cardAllergens.filter((x) => x !== a))} />
+              <RemovableChip
+                key={a}
+                label={a}
+                tone={a === NO_ALLERGENS ? 'neutral' : 'allergen'}
+                onRemove={() =>
+                  set(
+                    'allergens',
+                    cardAllergens.filter((x) => x !== a),
+                  )
+                }
+              />
             ))}
             <AddChipMenu
               label={error ? 'Add' : 'Add allergen'}
@@ -185,7 +217,17 @@ function AllergensCard() {
           <span className="chip-row">
             {visible.length ? null : <span className="muted md-typescale-body-medium">—</span>}
             {visible.map((l) => (
-              <RemovableChip key={l} label={l} tone={highlighted(recipe.dietLabels) ? 'cafeops' : 'neutral'} onRemove={() => set('dietLabels', labels.filter((x) => x !== l))} />
+              <RemovableChip
+                key={l}
+                label={l}
+                tone={highlighted(recipe.dietLabels) ? 'cafeops' : 'neutral'}
+                onRemove={() =>
+                  set(
+                    'dietLabels',
+                    labels.filter((x) => x !== l),
+                  )
+                }
+              />
             ))}
             <AddChipMenu
               label="Add label"
@@ -201,7 +243,8 @@ function AllergensCard() {
       {hidden.length ? (
         <p className="hint md-typescale-body-small">
           <md-icon aria-hidden="true">visibility_off</md-icon>
-          Hidden because of the allergens: {hidden.map((l) => `${l} (conflicts with ${conflictsOf(l, std).join(', ')})`).join('; ')}. Remove the allergen to bring it back.
+          Hidden because of the allergens: {hidden.map((l) => `${l} (conflicts with ${conflictsOf(l, std).join(', ')})`).join('; ')}. Remove the allergen to
+          bring it back.
         </p>
       ) : null}
     </CollapsibleCard>
@@ -217,9 +260,7 @@ function StatTile({ label, children, cafeops, issue }: { label: string; children
         {label}
         {cafeops ? <CafeOpsMarker /> : null}
       </span>
-      <span className="tile-value md-typescale-emphasized-body-medium">
-        {children}
-      </span>
+      <span className="tile-value md-typescale-emphasized-body-medium">{children}</span>
     </div>
   );
 }
@@ -297,7 +338,7 @@ function ProcedureCard() {
   const yConv = convert(yAmount, recipe.yieldUnit.value);
   const sAmount = parseAmount(recipe.servingAmount.value);
   const sConv = convert(sAmount, recipe.servingUnit.value);
-  const numbers = steps.reduce<number[]>((acc, s) => [...acc, s.kind === 'step' ? (acc.filter(Boolean).length + 1) : 0], []);
+  const numbers = steps.reduce<number[]>((acc, s) => [...acc, s.kind === 'step' ? acc.filter(Boolean).length + 1 : 0], []);
 
   return (
     <CollapsibleCard title="Procedure" error={error} issue="procedure">
@@ -324,7 +365,10 @@ function ProcedureCard() {
             .
           </div>
         ) : null}
-        <div className={`seg-row md-typescale-body-medium ${missing('portionSize') ? 'field-error' : ''}`} data-issue={missing('portionSize') ? 'portionSize' : undefined}>
+        <div
+          className={`seg-row md-typescale-body-medium ${missing('portionSize') ? 'field-error' : ''}`}
+          data-issue={missing('portionSize') ? 'portionSize' : undefined}
+        >
           <span className="muted">For one serving: </span>
           <AddWhenEmpty empty={missing('portionSize')} label="portion size">
             <InlineField value={recipe.portionSize.value} onChange={(v) => set('portionSize', v)} label="Portion size" placeholder="portion" />
@@ -380,7 +424,7 @@ function ProcedureCard() {
                 className="step-field"
                 onEnter={() => insertAfter(s.uid)}
                 onBackspaceEmpty={() => remove(s, n, true)}
-                inputRef={(el: HTMLInputElement & HTMLTextAreaElement | null) => {
+                inputRef={(el: (HTMLInputElement & HTMLTextAreaElement) | null) => {
                   if (el) refs.current.set(s.uid, el);
                   else refs.current.delete(s.uid);
                 }}
@@ -407,7 +451,13 @@ function ProcedureCard() {
       <div className="tiles">
         <StatTile label="Yield" issue={missing('yield') && 'yield'}>
           <AddWhenEmpty empty={missing('yield')} label="yield">
-            <InlineField value={recipe.yieldAmount.value} onChange={(v) => set('yieldAmount', v)} label="Yield amount" placeholder="0" invalid={recipe.yieldAmount.value !== '' && yAmount === null} />
+            <InlineField
+              value={recipe.yieldAmount.value}
+              onChange={(v) => set('yieldAmount', v)}
+              label="Yield amount"
+              placeholder="0"
+              invalid={recipe.yieldAmount.value !== '' && yAmount === null}
+            />
             <MenuSelect value={recipe.yieldUnit.value} options={[...YIELD_UNITS]} onChange={(v) => set('yieldUnit', v)} label="Yield unit" />
             <span className="muted md-typescale-body-medium">/ {yConv ? `${fmt(yConv.amount)} ${yConv.unit}` : '—'}</span>
           </AddWhenEmpty>
@@ -415,7 +465,13 @@ function ProcedureCard() {
         <StatTile label="Servings">
           <InlineField value={recipe.servings.value} onChange={(v) => set('servings', v)} label="Number of servings" placeholder="0" />
           <span className="muted">×</span>
-          <InlineField value={recipe.servingAmount.value} onChange={(v) => set('servingAmount', v)} label="Serving size" placeholder="0" invalid={recipe.servingAmount.value !== '' && sAmount === null} />
+          <InlineField
+            value={recipe.servingAmount.value}
+            onChange={(v) => set('servingAmount', v)}
+            label="Serving size"
+            placeholder="0"
+            invalid={recipe.servingAmount.value !== '' && sAmount === null}
+          />
           <MenuSelect value={recipe.servingUnit.value} options={[...INGREDIENT_UNITS]} onChange={(v) => set('servingUnit', v)} label="Serving unit" />
           <span className="muted md-typescale-body-medium">/ {sConv ? `${fmt(sConv.amount)} ${sConv.unit}` : '—'}</span>
         </StatTile>
@@ -437,10 +493,24 @@ function NotesCard() {
     <CollapsibleCard title="Notes">
       <div className="notes">
         <NoteBox title="Chef notes">
-          <InlineField multiline value={recipe.chefNotes.value} onChange={(v) => set('chefNotes', v)} label="Chef notes" placeholder="Not provided" className="note-field" />
+          <InlineField
+            multiline
+            value={recipe.chefNotes.value}
+            onChange={(v) => set('chefNotes', v)}
+            label="Chef notes"
+            placeholder="Not provided"
+            className="note-field"
+          />
         </NoteBox>
         <NoteBox title="Additional notes">
-          <InlineField multiline value={recipe.additionalNotes.value} onChange={(v) => set('additionalNotes', v)} label="Additional notes" placeholder="Not provided" className="note-field" />
+          <InlineField
+            multiline
+            value={recipe.additionalNotes.value}
+            onChange={(v) => set('additionalNotes', v)}
+            label="Additional notes"
+            placeholder="Not provided"
+            className="note-field"
+          />
         </NoteBox>
       </div>
     </CollapsibleCard>
@@ -460,11 +530,7 @@ function PlatingPhotoCard() {
   return (
     <Card
       title="Plating photo"
-      action={
-        <md-text-button onClick={() => box.current?.querySelector<HTMLInputElement>('input[type=file]')?.click()}>
-          Change
-        </md-text-button>
-      }
+      action={<md-text-button onClick={() => box.current?.querySelector<HTMLInputElement>('input[type=file]')?.click()}>Change</md-text-button>}
     >
       <div ref={box}>
         <ImageReplace
@@ -482,16 +548,22 @@ function PlatingPhotoCard() {
       </div>
       <p className="hint md-typescale-body-small">
         <md-icon aria-hidden="true">info</md-icon>
-        {recipe.photo.source === 'user' ? 'Photo added on this page' : recipe.photo.value ? 'Plating photo from the original recipe card' : 'The recipe card has no photo'}
+        {recipe.photo.source === 'user'
+          ? 'Photo added on this page'
+          : recipe.photo.value
+            ? 'Plating photo from the original recipe card'
+            : 'The recipe card has no photo'}
       </p>
     </Card>
   );
 }
 
 function RecipeInfoCard() {
-  const { recipe, set, imported, missing } = useRecipeStore();
+  const { recipe, set, imported, missing, menuMealsOf } = useRecipeStore();
   const { highlighted } = useFieldView();
   const issue = (k: IssueKey) => missing(k) && k;
+  // On this week's menu the slot sets the meal: shown, not edited
+  const menuMeals = menuMealsOf(recipe.id);
   return (
     <Card title="Recipe info">
       <SegmentedList>
@@ -500,9 +572,25 @@ function RecipeInfoCard() {
             <InputChip value={recipe.concept.value} onChange={(v) => set('concept', v)} label="Concept / program" placeholder="Concept" />
           </AddWhenEmpty>
         </FieldRow>
-        <FieldRow label="Meal period" cafeops={highlighted(recipe.mealPeriod)} issue={issue('mealPeriod')}>
-          <MenuSelect variant="chip" tone={missing('mealPeriod') ? 'missing' : highlighted(recipe.mealPeriod) ? 'cafeops' : 'neutral'} value={recipe.mealPeriod.value} options={['Breakfast', 'Lunch', 'Dinner', 'All day']} onChange={(v) => set('mealPeriod', v)} label="Meal period" placeholder="Add" />
-        </FieldRow>
+        {menuMeals.length ? (
+          <FieldRow label="Meal period">
+            <span className="md-typescale-body-medium menu-meal" title="Set by the menu slot this dish is in">
+              {menuMeals.join(', ')}
+            </span>
+          </FieldRow>
+        ) : (
+          <FieldRow label="Meal period" cafeops={highlighted(recipe.mealPeriod)} issue={issue('mealPeriod')}>
+            <MenuSelect
+              variant="chip"
+              tone={missing('mealPeriod') ? 'missing' : highlighted(recipe.mealPeriod) ? 'cafeops' : 'neutral'}
+              value={recipe.mealPeriod.value}
+              options={['Breakfast', 'Lunch', 'Dinner', 'All day']}
+              onChange={(v) => set('mealPeriod', v)}
+              label="Meal period"
+              placeholder="Add"
+            />
+          </FieldRow>
+        )}
         <FieldRow label="Chef created by" issue={issue('chef')}>
           <AddWhenEmpty empty={missing('chef')} label="chef">
             <InlineField value={recipe.chef.value} onChange={(v) => set('chef', v)} label="Chef created by" placeholder="Not provided" align="end" />

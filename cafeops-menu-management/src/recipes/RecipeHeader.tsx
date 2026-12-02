@@ -18,7 +18,6 @@ const MEAL_PERIODS = ['Breakfast', 'Lunch', 'Dinner', 'All day'];
 export function RecipeHeader() {
   const {
     recipe,
-    imported,
     set,
     back,
     openList,
@@ -28,6 +27,8 @@ export function RecipeHeader() {
     setSettings,
     saving,
     edited,
+    revertCafeOps,
+    cafeOpsChanged,
     showSnack,
     selectedId,
     select,
@@ -38,7 +39,10 @@ export function RecipeHeader() {
     pendingCafeOps,
     mutate,
     view,
+    menuMealsOf,
   } = useRecipeStore();
+  // On this week's menu the slot sets the meal period: a plain tag, not a dropdown
+  const menuMeals = menuMealsOf(recipe.id);
   const inMenu = view === 'menu';
   const accept = () => {
     const before = recipe;
@@ -54,6 +58,16 @@ export function RecipeHeader() {
     select(next.id);
     showSnack(`“${title}” deleted`);
   });
+  const revertDialog = useMdEvent<MdDialog>('close', (el) => {
+    if (el.returnValue === 'revert') revertCafeOps();
+  });
+  // Hover info for "Revert to imported" (Figma 1452:67150): a plain tooltip to the left of the item.
+  // The menu sits in the top layer, so the tip is placed by the item's position rather than nested in it.
+  const [revertTip, setRevertTip] = useState<{ top: number; right: number } | null>(null);
+  const showRevertTip = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    setRevertTip({ top: r.top + r.height / 2, right: window.innerWidth - r.left + 8 });
+  };
   const [moreOpen, setMoreOpen] = useState(false);
   const moreMenu = useMdEvent<MdMenu>('closed', () => setMoreOpen(false));
   const share = async () => {
@@ -69,7 +83,7 @@ export function RecipeHeader() {
   const imported_at = new Date(BOOK.importedAt);
   // Pinned; turns into the compact header over the first 68px of scroll (Figma 511:10537).
   // In the menu review the title is compact from the start; only the chips row folds (36px).
-  const headerRef = useCollapseOnScroll<HTMLElement>(inMenu ? 36 : 68);
+  const headerRef = useCollapseOnScroll<HTMLElement>(inMenu ? 28 : 68);
   const step = useIssueStepper();
 
   return (
@@ -113,6 +127,18 @@ export function RecipeHeader() {
             <md-icon>more_vert</md-icon>
           </md-icon-button>
           <md-menu ref={moreMenu} anchor="recipe-more" open={moreOpen} positioning="popover" menuCorner="start-end" anchorCorner="end-end" class="more-menu">
+            <md-menu-item
+              disabled={!cafeOpsChanged}
+              aria-describedby="revert-tip"
+              onClick={() => cafeOpsChanged && revertDialog.current?.show()}
+              onMouseEnter={(e) => showRevertTip(e.currentTarget)}
+              onMouseLeave={() => setRevertTip(null)}
+              onFocus={(e) => showRevertTip(e.currentTarget)}
+              onBlur={() => setRevertTip(null)}
+            >
+              <md-icon slot="start">undo</md-icon>
+              <div slot="headline">Revert to imported</div>
+            </md-menu-item>
             <md-menu-item onClick={() => deleteDialog.current?.show()}>
               <md-icon slot="start">delete</md-icon>
               <div slot="headline">Delete</div>
@@ -122,6 +148,28 @@ export function RecipeHeader() {
               <div slot="headline">Share</div>
             </md-menu-item>
           </md-menu>
+          <span
+            id="revert-tip"
+            role="tooltip"
+            className={`menu-tip md-typescale-body-small${moreOpen && revertTip ? ' show' : ''}`}
+            style={revertTip ? { top: revertTip.top, right: revertTip.right } : undefined}
+          >
+            {cafeOpsChanged
+              ? 'Reverts all changes made to data added by CafeOps. Your other edits stay.'
+              : 'Nothing to revert: no data added by CafeOps has been changed.'}
+          </span>
+          {/* Figma 1452:70254 */}
+          <md-dialog ref={revertDialog} type="alert" class="delete-dialog">
+            <div slot="headline">Revert CafeOps data?</div>
+            <div slot="content" className="md-typescale-body-medium">
+              All changes made to data added by CafeOps go back to the imported values. Your other edits stay.
+              {!issues.length && !pendingCafeOps ? ' This recipe will need to be certified again.' : ''}
+            </div>
+            <div slot="actions">
+              <md-text-button onClick={() => revertDialog.current?.close('cancel')}>Cancel</md-text-button>
+              <md-text-button onClick={() => revertDialog.current?.close('revert')}>Revert</md-text-button>
+            </div>
+          </md-dialog>
           <md-dialog ref={deleteDialog} type="alert" class="delete-dialog">
             <md-icon slot="icon">delete</md-icon>
             <div slot="headline">Delete this recipe?</div>
@@ -146,7 +194,11 @@ export function RecipeHeader() {
               tone={missing('concept') ? 'missing' : 'neutral'}
             />
             {/* The menu review sets the meal in the left column; the recipe's own is in Recipe info */}
-            {inMenu ? null : (
+            {inMenu ? null : menuMeals.length ? (
+              <span className="tag tag-neutral md-typescale-body-medium" title="Set by the menu slot this dish is in">
+                {menuMeals.join(', ')}
+              </span>
+            ) : (
               <MenuSelect
                 variant="chip"
                 tone={missing('mealPeriod') ? 'missing' : highlighted(recipe.mealPeriod) ? 'cafeops' : 'neutral'}
@@ -159,8 +211,8 @@ export function RecipeHeader() {
             )}
           </div>
           <p className="source md-typescale-label-small">
-            Source: <span className="source-link">{BOOK.source.replace(/\.xlsx$/i, '')}</span> · tab “{imported.tab.trim()}” · Imported{' '}
-            {imported_at.toLocaleDateString('en-GB').replace(/\//g, '.')} •{' '}
+            {/* The recipe book's file name, as plain text, and when it was imported */}
+            Source: {BOOK.source.replace(/\.xlsx$/i, '')} · Imported {imported_at.toLocaleDateString('en-GB').replace(/\//g, '.')} •{' '}
             {imported_at.toLocaleTimeString('en-US', {
               hour: 'numeric',
               minute: '2-digit',
@@ -196,24 +248,26 @@ export function RecipeHeader() {
                 class="cafeops-switch"
               />
             </label>
-            {/* Certifying needs every issue fixed, and the CafeOps values highlighted so you can see what you're accepting */}
-            <DisabledTip
-              id="accept-all-tip"
-              tip={
-                issues.length
-                  ? `Fix the ${issues.length === 1 ? 'missing item' : `${issues.length} missing items`} first. A recipe with issues can’t be certified.`
-                  : !settings.highlight
-                    ? 'Turn on highlighting to see what CafeOps added before accepting it.'
-                    : null
-              }
-            >
-              <md-filled-button class="accept-all" disabled={!!issues.length || !settings.highlight} onClick={accept}>
-                <md-icon slot="icon" aria-hidden="true">
-                  check_small
-                </md-icon>
-                {inMenu ? 'Certify Recipe' : 'Accept all'}
-              </md-filled-button>
-            </DisabledTip>
+            {/* Certifying happens only in the menu review. On the recipes page you fix issues; CafeOps values stay editable */}
+            {inMenu ? (
+              <DisabledTip
+                id="accept-all-tip"
+                tip={
+                  issues.length
+                    ? `Fix the ${issues.length === 1 ? 'missing item' : `${issues.length} missing items`} first. A recipe with issues can’t be certified.`
+                    : !settings.highlight
+                      ? 'Turn on highlighting to see what CafeOps added before accepting it.'
+                      : null
+                }
+              >
+                <md-filled-button class="accept-all" disabled={!!issues.length || !settings.highlight} onClick={accept}>
+                  <md-icon slot="icon" aria-hidden="true">
+                    check_small
+                  </md-icon>
+                  Certify Recipe
+                </md-filled-button>
+              </DisabledTip>
+            ) : null}
           </div>
         ) : (
           // Accepted (Figma 602:57419): CafeOps values are ordinary fields now; just say where they came from

@@ -378,11 +378,6 @@
   white-space: nowrap;
 }
 
-.source-link {
-  color: var(--md-sys-color-primary);
-  font-weight: var(--md-ref-typeface-weight-medium);
-}
-
 .autosave {
   display: inline-flex;
   align-items: center;
@@ -824,6 +819,28 @@ textarea.inl {
   --md-filled-button-hover-label-text-color: var(--md-sys-color-on-error);
   --md-filled-button-focus-label-text-color: var(--md-sys-color-on-error);
   --md-filled-button-pressed-label-text-color: var(--md-sys-color-on-error);
+}
+
+/* Hover info beside a ⋮ menu item (Figma 1452:67150): M3 plain tooltip, multi-line */
+.menu-tip {
+  position: fixed;
+  z-index: 1000;
+  translate: 0 -50%;
+  width: max-content;
+  max-width: 200px;
+  padding: var(--md-sys-measurement-space50) var(--md-sys-measurement-space100);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.menu-tip.show {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 100ms 300ms;
 }
 
 /* ⋮ menu on the recipe header (Figma 298:3829) */

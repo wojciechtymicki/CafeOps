@@ -149,7 +149,7 @@ const PLAN: { meal: Meal; hours: string; stations: { name: string; rows: Row[]; 
       station('Pizza', [['Pizza', '', '', '', '', '']]),
       station('Fruit and yogurt', [
         ['Pastry', 'Dim Sum Egg Tart', 'Dim Sum Egg Tart', 'Dim Sum Egg Tart', 'Dim Sum Egg Tart', 'Dim Sum Egg Tart'],
-        ['Fruit', '', '', '', '', ''],
+        ['Fruit', 'Fresh Fruit Cup', 'Fresh Fruit Cup', 'Fresh Fruit Cup', 'Fresh Fruit Cup', 'Fresh Fruit Cup'],
         ['Yogurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt'],
       ]),
       station(
@@ -226,7 +226,7 @@ const PLAN: { meal: Meal; hours: string; stations: { name: string; rows: Row[]; 
       ]),
       station('Fruit and yogurt', [
         ['Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad', 'Sesame Hoisin Tofu Salad'],
-        ['Fruit', '', '', '', '', ''],
+        ['Fruit', 'Fresh Fruit Cup', 'Fresh Fruit Cup', 'Fresh Fruit Cup', 'Fresh Fruit Cup', 'Fresh Fruit Cup'],
         ['Yogurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt'],
       ]),
       station(
@@ -288,7 +288,7 @@ const PLAN: { meal: Meal; hours: string; stations: { name: string; rows: Row[]; 
       station('Pizza', [['Pizza', '', '', '', '', '']]),
       station('Fruit and yogurt', [
         ['Salad', 'Asian Pear Salad', 'Asian Pear Salad', 'Asian Pear Salad', 'Asian Pear Salad', 'Asian Pear Salad'],
-        ['Fruit', '', '', '', '', ''],
+        ['Fruit', 'Fresh Fruit Cup', 'Fresh Fruit Cup', 'Fresh Fruit Cup', 'Fresh Fruit Cup', 'Fresh Fruit Cup'],
         ['Yogurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt', 'Plain Yoghurt'],
       ]),
       station(

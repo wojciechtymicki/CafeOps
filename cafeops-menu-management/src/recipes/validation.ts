@@ -5,6 +5,10 @@
  *  - Ingredients and procedure fail with no entries at all.
  *  - Allergens (as on the recipe card) fail when empty; "None" is a valid answer and passes.
  *  - Every other field fails when blank.
+ *
+ * Meal period isn't required: at import it's only a suggested serving time, and
+ * chefs set it when they build the menu (a menu slot gives the dish its meal).
+ * Google station isn't required either: when it's missing it reads "Not provided".
  */
 import type { Recipe } from './model';
 import type { TabId } from './store';
@@ -47,10 +51,8 @@ const RULES: { key: IssueKey; name: string; tab: TabId; missing: (r: Recipe) => 
   { key: 'yield', name: 'yield', tab: 'kitchen', missing: (r) => parseAmount(r.yieldAmount.value) === null || blank(r.yieldUnit.value) },
   { key: 'utensil', name: 'serving utensil', tab: 'kitchen', missing: (r) => blank(r.utensil.value) },
   { key: 'concept', name: 'concept', tab: 'kitchen', missing: (r) => blank(r.concept.value) },
-  { key: 'mealPeriod', name: 'meal period', tab: 'kitchen', missing: (r) => blank(r.mealPeriod.value) },
   { key: 'chef', name: 'chef', tab: 'kitchen', missing: (r) => blank(r.chef.value) },
   { key: 'date', name: 'date', tab: 'kitchen', missing: (r) => blank(r.date.value) },
-  { key: 'googleStation', name: 'Google station', tab: 'googler', missing: (r) => blank(r.googleStation.value) },
   { key: 'productionArea', name: 'production area', tab: 'googler', missing: (r) => blank(r.productionArea.value) },
 ];
 

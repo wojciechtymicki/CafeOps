@@ -4,12 +4,12 @@
  * approving CafeOps values happen in the full recipe (the review dialog), opened
  * from the action bar that stays at the bottom.
  */
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { CafeOpsMarker } from '../components/Chips';
 import type { MenuItem } from './menuWeek';
 import type { Recipe } from './model';
 import { PRODUCT_BY_ID, type Product } from './products';
-import { validate, type IssueKey } from './validation';
+import type { IssueKey } from './validation';
 import { IMPORTED, useRecipeStore } from './store';
 import './recipe-panel.css';
 
@@ -48,7 +48,7 @@ export function RecipePanel({
   /** Open the full recipe; `sub` = the sub-recipes open in the panel, outermost first */
   onOpenFull: (itemId: string, sub?: string[]) => void;
 }) {
-  const { recipeOf, statusOf, pendingOf } = useRecipeStore();
+  const { recipeOf, statusOf, pendingOf, issuesOf } = useRecipeStore();
   const { item } = slot;
   const panel = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<'kitchen' | 'googler'>('kitchen');
@@ -92,8 +92,8 @@ export function RecipePanel({
   const status = rid ? statusOf(rid) : null;
   const pending = rid ? pendingOf(rid) : 0;
   // Required items still missing: shown in red where they belong (Figma 740:40157)
-  const missing = new Set<IssueKey>(r ? validate(r).map((i) => i.key) : []);
-  const googlerGaps = missing.has('googleStation') || missing.has('productionArea');
+  const missing = new Set<IssueKey>(rid ? issuesOf(rid).map((i) => i.key) : []);
+  const googlerGaps = missing.has('productionArea');
 
   const parent = inSub ? recipeOf(trail.length > 1 ? trail[trail.length - 2] : item.recipeId!) : null;
   // How much of it the recipe one level up uses: "2.6563 quarts"
@@ -228,12 +228,14 @@ export function RecipePanel({
 }
 
 /**
- * A product in a slot (plain yoghurt, tortillas…): bought, not cooked, so it shows
- * its label and catalogue data instead of a recipe. CafeOps doesn't enrich it and
- * there's nothing to certify. Name, GTIN, photo and allergens are required.
+ * A product in a slot (plain yoghurt, rice noodles…): bought, not cooked. CafeOps
+ * doesn't enrich it and there's nothing to certify. Two states:
+ *  - From the menu sheet only: name, distributor item number, maybe the GTIN.
+ *    Everything else, allergens included, is unknown until a case is scanned.
+ *  - Scanned with the CafeOps scanner: the label data (Figma 790:40431).
  */
 function ProductPanel({ ref, product: p, when, onClose }: { ref: React.Ref<HTMLElement>; product: Product; when: string; onClose: () => void }) {
-  const missing = [!p.gtin && 'GTIN', !p.image && 'Photo', !p.allergens.length && 'Allergens'].filter(Boolean) as string[];
+  const s = p.scan;
   return (
     <aside ref={ref} className="recipe-panel product-panel" aria-label={`Product: ${p.name}`} tabIndex={-1}>
       <div className="rp-scroll">
@@ -248,98 +250,87 @@ function ProductPanel({ ref, product: p, when, onClose }: { ref: React.Ref<HTMLE
             </md-icon-button>
           </div>
           <div className="rp-pills">
-            <span className="rp-pill neutral md-typescale-label-medium">
-              <md-icon aria-hidden="true">inventory_2</md-icon>
-              Product
-            </span>
-            {p.brand ? <span className="rp-pill neutral md-typescale-label-medium">{p.brand}</span> : null}
-            {missing.length ? (
-              <span className="rp-pill red md-typescale-label-medium">
-                {missing.length} {missing.length === 1 ? 'issue' : 'issues'}
-              </span>
-            ) : null}
+            <span className="rp-pill neutral md-typescale-label-medium">Product</span>
+            {s ? null : <span className="rp-pill yellow md-typescale-label-medium">Not scanned yet</span>}
           </div>
-          {p.image ? (
-            <img className="rp-photo product-photo" src={p.image} alt={`Product photo: ${p.name}`} />
-          ) : (
-            <div className="rp-photo product-photo no-photo md-typescale-body-medium error">No product photo</div>
-          )}
         </header>
 
-        <div className="rp-body">
-          <section className="rp-glance">
-            <h3 className="md-typescale-title-small">At a glance</h3>
-            <Rows
-              rows={[
-                ['GTIN', p.gtin, false, !p.gtin],
-                ['Pack size', p.pack],
-                ['Portion', p.portion],
-                ['Serving utensil', p.utensil],
-                ['Storage', p.storage],
-              ]}
-            />
-          </section>
-          <hr />
-          <section className="rp-tags">
-            <h3 className="md-typescale-title-small rp-muted">Allergens / sensitivities</h3>
-            {p.allergens.length ? (
-              <div className="rp-chips">
-                {p.allergens.map((a) => (
-                  <span key={a} className="rp-tag allergen md-typescale-body-medium">
-                    {a}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="md-typescale-body-medium error">Not provided</p>
-            )}
-            <p className="md-typescale-body-small rp-muted">May contain: {p.mayContain.length ? p.mayContain.join(', ') : 'none listed on the label'}</p>
-          </section>
-          {p.dietLabels.length ? (
-            <>
-              <hr />
-              <section className="rp-tags">
-                <h3 className="md-typescale-title-small rp-muted">Diet labels</h3>
+        {s ? (
+          <div className="rp-body">
+            <section className="rp-glance">
+              <h3 className="md-typescale-title-small">At a glance</h3>
+              <Rows
+                rows={[
+                  ['QR', s.qr],
+                  ['PO no.', s.po],
+                  ['Date received', s.received],
+                  ['Pack size', s.pack],
+                  ['Portion', s.portion],
+                  ['Serving utensil', s.utensil],
+                  ['Storage', s.storage],
+                  ['GTIN', p.gtin ?? 'Not in the menu'],
+                ]}
+              />
+            </section>
+            <hr />
+            <section className="rp-tags">
+              <h3 className="md-typescale-title-small rp-muted">Allergens / sensitivities</h3>
+              {s.allergens.length ? (
                 <div className="rp-chips">
-                  {p.dietLabels.map((d) => (
-                    <span key={d} className="rp-tag diet md-typescale-body-medium">
-                      {d}
+                  {s.allergens.map((a) => (
+                    <span key={a} className="rp-tag allergen md-typescale-body-medium">
+                      {a}
                     </span>
                   ))}
                 </div>
-              </section>
-            </>
-          ) : null}
-          <hr />
-          <Fold title="Label ingredients" meta={p.ingredients ? undefined : 'Missing'} error={!p.ingredients} open>
-            <p className="md-typescale-body-medium rp-label-text">{p.ingredients || 'No ingredient statement in the catalogue.'}</p>
-          </Fold>
-          <hr />
-          <Fold title="Source" meta="Product catalogue">
-            <Rows
-              rows={[
-                ['Supplier', p.supplier],
-                ['Item number', p.itemNumber],
-                ['Brand', p.brand],
-              ]}
-            />
-          </Fold>
-        </div>
-      </div>
-
-      {/* Always visible: what it is, and why there's no recipe to open */}
-      <div className="rp-actions">
-        <md-icon class={`rp-actions-icon ${missing.length ? 'error' : ''}`} aria-hidden="true">
-          {missing.length ? 'error' : 'inventory_2'}
-        </md-icon>
-        <div className="rp-actions-text">
-          {missing.length ? (
-            <span className="md-typescale-title-small error">{missing.join(', ')} missing</span>
-          ) : (
-            <span className="md-typescale-title-small">Product, not a recipe</span>
-          )}
-          <span className="md-typescale-body-small rp-muted">From the product catalogue. CafeOps doesn’t enrich or certify it.</span>
-        </div>
+              ) : (
+                <p className="md-typescale-body-medium rp-muted">None on the label</p>
+              )}
+            </section>
+            {s.dietLabels.length ? (
+              <>
+                <hr />
+                <section className="rp-tags">
+                  <h3 className="md-typescale-title-small rp-muted">Diet labels</h3>
+                  <div className="rp-chips">
+                    {s.dietLabels.map((d) => (
+                      <span key={d} className="rp-tag neutral md-typescale-body-medium">
+                        {d}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              </>
+            ) : null}
+            <hr />
+            <Fold title="Label ingredients" open>
+              <p className="md-typescale-body-medium rp-label-text">{s.ingredients}</p>
+            </Fold>
+            <hr />
+          </div>
+        ) : (
+          // Only what the menu sheet says: the GTIN, when it has one (Figma 1200:43809)
+          <div className="rp-body">
+            <section className="rp-glance">
+              <h3 className="md-typescale-title-small">At a glance</h3>
+              <Rows rows={[['GTIN', p.gtin ?? 'Not in the menu']]} />
+              <p className="rp-note md-typescale-body-small">
+                <md-icon aria-hidden="true">qr_code</md-icon>
+                <span>Allergens, pack size, storage and label ingredients appear here once a case is scanned in with the CafeOps scanner.</span>
+              </p>
+            </section>
+            {['Allergens / sensitivities', 'Diet labels', 'Label ingredients'].map((title) => (
+              <Fragment key={title}>
+                <hr />
+                <section className="rp-tags">
+                  <h3 className="md-typescale-title-small rp-muted">{title}</h3>
+                  <p className="md-typescale-body-medium error">Not known until it’s scanned</p>
+                </section>
+              </Fragment>
+            ))}
+            <hr />
+          </div>
+        )}
       </div>
     </aside>
   );
@@ -396,6 +387,9 @@ function Rows({ rows }: { rows: RowSpec[] }) {
 const missingMeta = (names: string[]) => (names.length === 1 ? `${names[0]} missing` : `${names.length} missing`);
 
 function Kitchen({ r, missing, onOpenSub }: { r: Recipe; missing: Set<IssueKey>; onOpenSub: (recipeId: string) => void }) {
+  const { menuMealsOf } = useRecipeStore();
+  // On this week's menu the slot sets the meal period
+  const menuMeals = menuMealsOf(r.id);
   const metric = IMPORTED.get(r.id)?.yield.metric;
   const servings = [r.servings.value, [r.servingAmount.value, r.servingUnit.value].filter(Boolean).join(' ')].filter(Boolean).join(' × ');
   const yieldText = [
@@ -411,7 +405,7 @@ function Kitchen({ r, missing, onOpenSub }: { r: Recipe; missing: Set<IssueKey>;
   const m = (k: IssueKey) => missing.has(k);
   const info: [IssueKey, string, string, boolean?][] = [
     ['concept', 'Concept / program', r.concept.value],
-    ['mealPeriod', 'Meal period', r.mealPeriod.value, cafe(r.mealPeriod)],
+    ['mealPeriod', 'Meal period', menuMeals.length ? menuMeals.join(', ') : r.mealPeriod.value, !menuMeals.length && cafe(r.mealPeriod)],
     ['chef', 'Chef created by', r.chef.value],
     ['date', 'Date', r.date.value],
   ];
@@ -555,7 +549,7 @@ function Googler({ r, missing }: { r: Recipe; missing: Set<IssueKey> }) {
             ['Main protein', r.mainProtein.value, cafe(r.mainProtein)],
             ['Main flavour', r.mainFlavour.value, cafe(r.mainFlavour)],
             ['Category', r.recipeCategory.value, cafe(r.recipeCategory)],
-            ['Google station', r.googleStation.value, false, missing.has('googleStation')],
+            ['Google station', r.googleStation.value || 'Not provided'],
             ['Production area', r.productionArea.value, false, missing.has('productionArea')],
           ]}
         />

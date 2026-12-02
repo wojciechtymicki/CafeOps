@@ -118,7 +118,8 @@ export function fromImport(r: ImportedRecipe): Recipe {
     mainFlavour: cafeops(e.flavor.join(', ')),
     cuisine: cafeops(e.cuisine),
     mainProtein: cafeops(e.primaryProtein),
-    prepTime: cafeops(e.prepTime === null ? '' : fmt(e.prepTime, 0)),
+    // Entered by hand on the recipe sheet, not CafeOps data: plain sheet value, no CafeOps marker, nothing to accept
+    prepTime: sheet(e.prepTime === null ? '' : fmt(e.prepTime, 0)),
     recipeCategory: sheet(r.categories.recipeCategory),
     googleStation: sheet(r.categories.googleStation),
     productionArea: sheet(r.categories.productionArea),

@@ -17,10 +17,22 @@ function WhatDinersSee() {
     <CollapsibleCard title="What diners see">
       <SegmentedList>
         <FieldRow label="Description" cafeops={highlighted(recipe.description)}>
-          <InlineField multiline value={recipe.description.value} onChange={(v) => set('description', v)} label="Description" placeholder="Add a description for diners" />
+          <InlineField
+            multiline
+            value={recipe.description.value}
+            onChange={(v) => set('description', v)}
+            label="Description"
+            placeholder="Add a description for diners"
+          />
         </FieldRow>
         <FieldRow label="Diner ingredients" cafeops={highlighted(recipe.dinerIngredients)}>
-          <InlineField multiline value={recipe.dinerIngredients.value} onChange={(v) => set('dinerIngredients', v)} label="Diner ingredients" placeholder="List ingredients for diners" />
+          <InlineField
+            multiline
+            value={recipe.dinerIngredients.value}
+            onChange={(v) => set('dinerIngredients', v)}
+            label="Diner ingredients"
+            placeholder="List ingredients for diners"
+          />
         </FieldRow>
         <FieldRow label="Main flavour" cafeops={highlighted(recipe.mainFlavour)}>
           <InlineField value={recipe.mainFlavour.value} onChange={(v) => set('mainFlavour', v)} label="Main flavour" placeholder="Add main flavour" />
@@ -45,7 +57,11 @@ function AllergensAndDiet() {
         </FieldRow>
         <FieldRow label="Diet labels" cafeops={highlighted(recipe.dietLabels)}>
           <span className="chip-row">
-            {labels.length ? labels.map((l) => <Chip key={l} label={l} tone={highlighted(recipe.dietLabels) ? 'cafeops' : 'neutral'} />) : <span className="muted md-typescale-body-medium">—</span>}
+            {labels.length ? (
+              labels.map((l) => <Chip key={l} label={l} tone={highlighted(recipe.dietLabels) ? 'cafeops' : 'neutral'} />)
+            ) : (
+              <span className="muted md-typescale-body-medium">—</span>
+            )}
           </span>
         </FieldRow>
       </SegmentedList>
@@ -70,18 +86,33 @@ function BehindTheScenes() {
     <CollapsibleCard title="Behind the scenes">
       <SegmentedList>
         <FieldRow label="Cuisine" cafeops={highlighted(recipe.cuisine)}>
-          <MenuSelect variant="chip" tone={tone(highlighted(recipe.cuisine))} value={recipe.cuisine.value} options={cuisines} onChange={(v) => set('cuisine', v)} label="Cuisine" placeholder="Not set" />
+          <MenuSelect
+            variant="chip"
+            tone={tone(highlighted(recipe.cuisine))}
+            value={recipe.cuisine.value}
+            options={cuisines}
+            onChange={(v) => set('cuisine', v)}
+            label="Cuisine"
+            placeholder="Not set"
+          />
         </FieldRow>
         <FieldRow label="Main protein" cafeops={highlighted(recipe.mainProtein)}>
-          <MenuSelect variant="chip" tone={tone(highlighted(recipe.mainProtein))} value={recipe.mainProtein.value} options={proteins} onChange={(v) => set('mainProtein', v)} label="Main protein" placeholder="Not set" />
+          <MenuSelect
+            variant="chip"
+            tone={tone(highlighted(recipe.mainProtein))}
+            value={recipe.mainProtein.value}
+            options={proteins}
+            onChange={(v) => set('mainProtein', v)}
+            label="Main protein"
+            placeholder="Not set"
+          />
         </FieldRow>
         <FieldRow label="Recipe category">
           <InlineField value={recipe.recipeCategory.value} onChange={(v) => set('recipeCategory', v)} label="Recipe category" placeholder="Not provided" />
         </FieldRow>
-        <FieldRow label="Google station" issue={missing('googleStation') && 'googleStation'}>
-          <AddWhenEmpty empty={missing('googleStation')} label="Google station">
-            <InlineField value={recipe.googleStation.value} onChange={(v) => set('googleStation', v)} label="Google station" placeholder="Not provided" />
-          </AddWhenEmpty>
+        {/* Optional: empty reads "Not provided", like Recipe category */}
+        <FieldRow label="Google station">
+          <InlineField value={recipe.googleStation.value} onChange={(v) => set('googleStation', v)} label="Google station" placeholder="Not provided" />
         </FieldRow>
         <FieldRow label="Production area" issue={missing('productionArea') && 'productionArea'}>
           <AddWhenEmpty empty={missing('productionArea')} label="production area">
@@ -140,9 +171,25 @@ function DishCardPreview() {
 
   const card = (k: CardKind) =>
     k === 'big' ? (
-      <DishCard type="vertical" name={name} cafe={cafe} allergens={allergens} diet={diet} showBadge={false} image={icon ? <DishCardIcon icon={icon} /> : undefined} />
+      <DishCard
+        type="vertical"
+        name={name}
+        cafe={cafe}
+        allergens={allergens}
+        diet={diet}
+        showBadge={false}
+        image={icon ? <DishCardIcon icon={icon} /> : undefined}
+      />
     ) : k === 'mid' ? (
-      <DishCard type="horizontal" block name={name} cafe={cafe} allergens={allergens} showBadge={false} image={icon ? <DishCardIcon icon={icon} size="sm" /> : undefined} />
+      <DishCard
+        type="horizontal"
+        block
+        name={name}
+        cafe={cafe}
+        allergens={allergens}
+        showBadge={false}
+        image={icon ? <DishCardIcon icon={icon} size="sm" /> : undefined}
+      />
     ) : (
       <DishCardMini block name={name} allergens={allergens} showAddToTray />
     );
